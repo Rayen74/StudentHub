@@ -122,9 +122,15 @@ public class SubjectsActivity extends AppCompatActivity {
     }
 
     private void showDeleteConfirmationDialog(Subject subject) {
+        int userId = sessionManager.getUserId();
+        int taskCount = databaseHelper.getTaskCountForSubject(subject.getId(), userId);
+        String message = taskCount > 0 ?
+                getString(R.string.delete_subject_with_tasks_confirmation, taskCount) :
+                getString(R.string.delete_subject_confirmation);
+
         new AlertDialog.Builder(this)
                 .setTitle(R.string.delete_subject_title)
-                .setMessage(R.string.delete_subject_confirmation)
+                .setMessage(message)
                 .setPositiveButton(R.string.supprimer, (dialog, which) -> deleteSubject(subject))
                 .setNegativeButton(R.string.cancel, (dialog, which) -> dialog.dismiss())
                 .show();

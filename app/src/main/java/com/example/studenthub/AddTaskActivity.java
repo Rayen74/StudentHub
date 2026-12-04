@@ -11,11 +11,15 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.datepicker.MaterialDatePicker;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 public class AddTaskActivity extends AppCompatActivity {
 
@@ -60,6 +64,7 @@ public class AddTaskActivity extends AppCompatActivity {
 
         setupDropdowns();
         loadSubjects();
+        setupDatePicker();
 
         if (getIntent().hasExtra(EXTRA_TASK_ID)) {
             taskId = getIntent().getIntExtra(EXTRA_TASK_ID, -1);
@@ -71,15 +76,29 @@ public class AddTaskActivity extends AppCompatActivity {
                 loadTaskData(taskId);
             }
         } else {
-            // Task creation: automatically TODO, hide/disable status selection
             tilStatus.setVisibility(View.GONE);
         }
 
         btnSaveTask.setOnClickListener(v -> saveTask());
     }
 
+    private void setupDatePicker() {
+        etTaskDueDate.setFocusable(false);
+        etTaskDueDate.setClickable(true);
+        etTaskDueDate.setOnClickListener(v -> {
+            MaterialDatePicker<Long> datePicker = MaterialDatePicker.Builder.datePicker()
+                    .setTitleText(R.string.select_due_date)
+                    .setSelection(MaterialDatePicker.todayInUtcMilliseconds())
+                    .build();
+            datePicker.addOnPositiveButtonClickListener(selection -> {
+                SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
+                etTaskDueDate.setText(sdf.format(new Date(selection)));
+            });
+            datePicker.show(getSupportFragmentManager(), "DATE_PICKER");
+        });
+    }
+
     private void setupDropdowns() {
-        // Priority options
         String[] priorities = {
                 getString(R.string.priority_low),
                 getString(R.string.priority_medium),
@@ -91,7 +110,6 @@ public class AddTaskActivity extends AppCompatActivity {
             autoCompletePriority.setText(priorities[1], false);
         }
 
-        // Status options (TODO, IN_PROGRESS, COMPLETED)
         String[] statuses = {
                 getString(R.string.status_todo),
                 getString(R.string.status_in_progress),
@@ -150,7 +168,6 @@ public class AddTaskActivity extends AppCompatActivity {
                 autoCompleteStatus.setText(TaskUtils.getDisplayStatus(statusKey, this), false);
             }
 
-            // Permanently lock status if COMPLETED
             if ("COMPLETED".equalsIgnoreCase(TaskUtils.getInternalStatus(statusKey, this))) {
                 autoCompleteStatus.setEnabled(false);
                 tilStatus.setEnabled(false);
@@ -192,6 +209,9 @@ public class AddTaskActivity extends AppCompatActivity {
             return;
         }
 
+        btnSaveTask.setEnabled(false);
+        btnSaveTask.setText(getString(R.string.loading));
+
         int userId = sessionManager.getUserId();
         String priority = TaskUtils.getInternalPriority(priorityText, this);
         String status = !isEditMode ? "TODO" : TaskUtils.getInternalStatus(statusText, this);
@@ -205,6 +225,8 @@ public class AddTaskActivity extends AppCompatActivity {
                         getString(R.string.task_added_successfully),
                         this::finish);
             } else {
+                btnSaveTask.setEnabled(true);
+                btnSaveTask.setText(getString(R.string.add_task_button));
                 LottieFeedbackDialog.showError(this,
                         getString(R.string.tasks_title),
                         getString(R.string.task_save_error),
@@ -219,6 +241,8 @@ public class AddTaskActivity extends AppCompatActivity {
                         getString(R.string.task_updated_successfully),
                         this::finish);
             } else {
+                btnSaveTask.setEnabled(true);
+                btnSaveTask.setText(getString(R.string.save_task_changes));
                 LottieFeedbackDialog.showError(this,
                         getString(R.string.tasks_title),
                         getString(R.string.task_save_error),

@@ -14,7 +14,7 @@ import java.util.List;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "gestion_comptes.db";
-    private static final int DATABASE_VERSION = 5;
+    private static final int DATABASE_VERSION = 6;
 
     public static final String TABLE_USERS = "users";
     public static final String COLUMN_ID = "id";
@@ -636,5 +636,84 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 new String[]{String.valueOf(taskId)});
         db.close();
         return rows > 0;
+    }
+
+    public int getTaskCountForSubject(int subjectId, int userId) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.rawQuery("SELECT COUNT(*) FROM " + TABLE_TASKS + " WHERE " + TASK_SUBJECT_ID + " = ? AND " + TASK_USER_ID + " = ?", new String[]{String.valueOf(subjectId), String.valueOf(userId)});
+        int count = 0;
+        if (cursor != null) {
+            if (cursor.moveToFirst()) {
+                count = cursor.getInt(0);
+            }
+            cursor.close();
+        }
+        db.close();
+        return count;
+    }
+
+    public int getTaskCountByUser(int userId) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.rawQuery("SELECT COUNT(*) FROM " + TABLE_TASKS + " WHERE " + TASK_USER_ID + " = ?", new String[]{String.valueOf(userId)});
+        int count = 0;
+        if (cursor != null) {
+            if (cursor.moveToFirst()) {
+                count = cursor.getInt(0);
+            }
+            cursor.close();
+        }
+        db.close();
+        return count;
+    }
+
+    public int getTaskCountByStatusAndUser(int userId, String status) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.rawQuery("SELECT COUNT(*) FROM " + TABLE_TASKS + " WHERE " + TASK_USER_ID + " = ? AND " + TASK_STATUS + " = ?", new String[]{String.valueOf(userId), status});
+        int count = 0;
+        if (cursor != null) {
+            if (cursor.moveToFirst()) {
+                count = cursor.getInt(0);
+            }
+            cursor.close();
+        }
+        db.close();
+        return count;
+    }
+
+    public int getOverdueTaskCountByUser(int userId, String currentDate) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.rawQuery("SELECT COUNT(*) FROM " + TABLE_TASKS + " WHERE " + TASK_USER_ID + " = ? AND " + TASK_DUE_DATE + " != '' AND " + TASK_DUE_DATE + " < ? AND " + TASK_STATUS + " != 'COMPLETED'", new String[]{String.valueOf(userId), currentDate});
+        int count = 0;
+        if (cursor != null) {
+            if (cursor.moveToFirst()) {
+                count = cursor.getInt(0);
+            }
+            cursor.close();
+        }
+        db.close();
+        return count;
+    }
+
+    public List<Task> getUpcomingDeadlinesByUser(int userId, int limit) {
+        List<Task> tasks = new ArrayList<>();
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.rawQuery("SELECT * FROM " + TABLE_TASKS + " WHERE " + TASK_USER_ID + " = ? AND " + TASK_STATUS + " != 'COMPLETED' AND " + TASK_DUE_DATE + " != '' ORDER BY " + TASK_DUE_DATE + " ASC LIMIT ?", new String[]{String.valueOf(userId), String.valueOf(limit)});
+        if (cursor != null && cursor.moveToFirst()) {
+            do {
+                int id = cursor.getInt(cursor.getColumnIndexOrThrow(TASK_ID));
+                String title = cursor.getString(cursor.getColumnIndexOrThrow(TASK_TITLE));
+                String description = cursor.getString(cursor.getColumnIndexOrThrow(TASK_DESC));
+                String dueDate = cursor.getString(cursor.getColumnIndexOrThrow(TASK_DUE_DATE));
+                String priority = cursor.getString(cursor.getColumnIndexOrThrow(TASK_PRIORITY));
+                String status = cursor.getString(cursor.getColumnIndexOrThrow(TASK_STATUS));
+                int subjectId = cursor.getInt(cursor.getColumnIndexOrThrow(TASK_SUBJECT_ID));
+                int uId = cursor.getInt(cursor.getColumnIndexOrThrow(TASK_USER_ID));
+
+                tasks.add(new Task(id, title, description, dueDate, priority, status, subjectId, uId));
+            } while (cursor.moveToNext());
+            cursor.close();
+        }
+        db.close();
+        return tasks;
     }
 }

@@ -2,9 +2,14 @@ package com.example.studenthub;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.View;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.Spinner;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AlertDialog;
@@ -14,8 +19,16 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.textfield.TextInputEditText;
 
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 public class TasksActivity extends AppCompatActivity {
 
@@ -23,7 +36,16 @@ public class TasksActivity extends AppCompatActivity {
     private SessionManager sessionManager;
     private RecyclerView recyclerViewTasks;
     private LinearLayout layoutEmptyState;
-    private MaterialButton btnAddTask;
+    private TextInputEditText etSearchTasks;
+    private Spinner spinnerFilter, spinnerSort;
+
+    private List<Task> allTasks = new ArrayList<>();
+    private List<Task> filteredTasks = new ArrayList<>();
+    private TaskAdapter taskAdapter;
+
+    private String currentFilter = "ALL";
+    private String currentSort = "DUE_DATE";
+    private String searchQuery = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -36,11 +58,30 @@ public class TasksActivity extends AppCompatActivity {
         ImageView ivBack = findViewById(R.id.ivBack);
         recyclerViewTasks = findViewById(R.id.recyclerViewTasks);
         layoutEmptyState = findViewById(R.id.layoutEmptyState);
-        btnAddTask = findViewById(R.id.btnAddTask);
+        MaterialButton btnAddTask = findViewById(R.id.btnAddTask);
         MaterialButton btnAddFirstTask = findViewById(R.id.btnAddFirstTask);
+        etSearchTasks = findViewById(R.id.etSearchTasks);
+        spinnerFilter = findViewById(R.id.spinnerFilter);
+        spinnerSort = findViewById(R.id.spinnerSort);
         BottomNavigationView bottomNavigationView = findViewById(R.id.bottomNavigationView);
 
         recyclerViewTasks.setLayoutManager(new LinearLayoutManager(this));
+
+        setupSpinners();
+
+        etSearchTasks.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                searchQuery = s != null ? s.toString().trim() : "";
+                filterAndSortTasks();
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {}
+        });
 
         ivBack.setOnClickListener(v -> navigateToHome());
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -79,6 +120,62 @@ public class TasksActivity extends AppCompatActivity {
         });
     }
 
+    private void setupSpinners() {
+        String[] filters = {
+                getString(R.string.filter_all),
+                getString(R.string.status_todo),
+                getString(R.string.status_in_progress),
+                getString(R.string.status_completed),
+                getString(R.string.priority_high),
+                getString(R.string.stats_overdue)
+        };
+        ArrayAdapter<String> filterAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, filters);
+        filterAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinnerFilter.setAdapter(filterAdapter);
+        spinnerFilter.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                switch (position) {
+                    case 1: currentFilter = "TODO"; break;
+                    case 2: currentFilter = "IN_PROGRESS"; break;
+                    case 3: currentFilter = "COMPLETED"; break;
+                    case 4: currentFilter = "HIGH"; break;
+                    case 5: currentFilter = "OVERDUE"; break;
+                    case 0:
+                    default: currentFilter = "ALL"; break;
+                }
+                filterAndSortTasks();
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
+        });
+
+        String[] sorts = {
+                getString(R.string.sort_due_date),
+                getString(R.string.sort_priority),
+                getString(R.string.sort_title)
+        };
+        ArrayAdapter<String> sortAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, sorts);
+        sortAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinnerSort.setAdapter(sortAdapter);
+        spinnerSort.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                switch (position) {
+                    case 1: currentSort = "PRIORITY"; break;
+                    case 2: currentSort = "TITLE"; break;
+                    case 0:
+                    default: currentSort = "DUE_DATE"; break;
+                }
+                filterAndSortTasks();
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
+        });
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
@@ -87,9 +184,67 @@ public class TasksActivity extends AppCompatActivity {
 
     private void loadTasks() {
         int userId = sessionManager.getUserId();
-        List<Task> taskList = databaseHelper.getTasksByUser(userId);
+        allTasks = databaseHelper.getTasksByUser(userId);
+        filterAndSortTasks();
+    }
 
-        TaskAdapter adapter = new TaskAdapter(taskList, new TaskAdapter.OnTaskActionListener() {
+    private void filterAndSortTasks() {
+        int userId = sessionManager.getUserId();
+        filteredTasks = new ArrayList<>();
+        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
+
+        for (Task task : allTasks) {
+            // Search query match
+            boolean matchesSearch = searchQuery.isEmpty() ||
+                    task.getTitle().toLowerCase(Locale.getDefault()).contains(searchQuery.toLowerCase(Locale.getDefault())) ||
+                    (task.getDescription() != null && task.getDescription().toLowerCase(Locale.getDefault()).contains(searchQuery.toLowerCase(Locale.getDefault())));
+
+            if (!matchesSearch) continue;
+
+            // Filter match
+            boolean matchesFilter = true;
+            String internalStatus = TaskUtils.getInternalStatus(task.getStatus(), this);
+            String internalPriority = TaskUtils.getInternalPriority(task.getPriority(), this);
+
+            if ("TODO".equals(currentFilter)) {
+                matchesFilter = "TODO".equals(internalStatus);
+            } else if ("IN_PROGRESS".equals(currentFilter)) {
+                matchesFilter = "IN_PROGRESS".equals(internalStatus);
+            } else if ("COMPLETED".equals(currentFilter)) {
+                matchesFilter = "COMPLETED".equals(internalStatus);
+            } else if ("HIGH".equals(currentFilter)) {
+                matchesFilter = "HIGH".equals(internalPriority);
+            } else if ("OVERDUE".equals(currentFilter)) {
+                boolean isOverdue = task.getDueDate() != null && !task.getDueDate().isEmpty() &&
+                        task.getDueDate().compareTo(today) < 0 && !"COMPLETED".equals(internalStatus);
+                matchesFilter = isOverdue;
+            }
+
+            if (matchesFilter) {
+                filteredTasks.add(task);
+            }
+        }
+
+        // Sorting
+        Collections.sort(filteredTasks, new Comparator<Task>() {
+            @Override
+            public int compare(Task t1, Task t2) {
+                if ("PRIORITY".equals(currentSort)) {
+                    int p1 = getPriorityWeight(t1.getPriority());
+                    int p2 = getPriorityWeight(t2.getPriority());
+                    return Integer.compare(p2, p1); // High priority first
+                } else if ("TITLE".equals(currentSort)) {
+                    return t1.getTitle().compareToIgnoreCase(t2.getTitle());
+                } else {
+                    // Due Date
+                    String d1 = t1.getDueDate() != null ? t1.getDueDate() : "9999-12-31";
+                    String d2 = t2.getDueDate() != null ? t2.getDueDate() : "9999-12-31";
+                    return d1.compareTo(d2);
+                }
+            }
+        });
+
+        taskAdapter = new TaskAdapter(filteredTasks, new TaskAdapter.OnTaskActionListener() {
             @Override
             public void onView(Task task) {
                 Intent intent = new Intent(TasksActivity.this, TaskDetailsActivity.class);
@@ -110,15 +265,22 @@ public class TasksActivity extends AppCompatActivity {
             }
         }, databaseHelper, userId);
 
-        recyclerViewTasks.setAdapter(adapter);
+        recyclerViewTasks.setAdapter(taskAdapter);
 
-        if (taskList.isEmpty()) {
+        if (filteredTasks.isEmpty()) {
             layoutEmptyState.setVisibility(View.VISIBLE);
             recyclerViewTasks.setVisibility(View.GONE);
         } else {
             layoutEmptyState.setVisibility(View.GONE);
             recyclerViewTasks.setVisibility(View.VISIBLE);
         }
+    }
+
+    private int getPriorityWeight(String priority) {
+        String internal = TaskUtils.getInternalPriority(priority, this);
+        if ("HIGH".equals(internal)) return 3;
+        if ("MEDIUM".equals(internal)) return 2;
+        return 1;
     }
 
     private void showDeleteConfirmationDialog(Task task) {

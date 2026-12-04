@@ -267,7 +267,25 @@
                     style="@style/Widget.Material3.Button.OutlinedButton"
                     android:textColor="@color/text_secondary"
                     app:strokeColor="@color/borders"
-                    android:visibility="gone" />
+                    android:visibility="gone"
+                    android:layout_marginBottom="12dp" />
+
+                <!-- Logout Action Button -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnProfileLogout"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:text="@string/logout_button"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="12dp"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:textColor="@color/error"
+                    app:strokeColor="@color/error"
+                    app:strokeWidth="1.5dp"
+                    app:icon="@drawable/ic_logout"
+                    app:iconTint="@color/error"
+                    app:iconGravity="textStart" />
 
             </LinearLayout>
 

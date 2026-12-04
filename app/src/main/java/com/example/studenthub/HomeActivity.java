@@ -2,6 +2,8 @@ package com.example.studenthub;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -10,23 +12,39 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.os.LocaleListCompat;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
 public class HomeActivity extends AppCompatActivity {
 
     private SessionManager sessionManager;
+    private DatabaseHelper databaseHelper;
     private TextView tvWelcome;
+    private TextView tvStatTotal, tvStatTodo, tvStatInProgress, tvStatCompleted, tvStatOverdue;
+    private RecyclerView recyclerViewUpcoming;
     private MaterialButton btnToggleTheme;
     private MaterialButton btnToggleLang;
+
+    private final ExecutorService executorService = Executors.newSingleThreadExecutor();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
         sessionManager = new SessionManager(this);
+        databaseHelper = new DatabaseHelper(this);
 
         setContentView(R.layout.activity_home);
 
@@ -35,15 +53,23 @@ public class HomeActivity extends AppCompatActivity {
         btnToggleLang = findViewById(R.id.btnToggleLang);
         ImageView ivProfileAvatar = findViewById(R.id.ivProfileAvatar);
 
+        tvStatTotal = findViewById(R.id.tvStatTotal);
+        tvStatTodo = findViewById(R.id.tvStatTodo);
+        tvStatInProgress = findViewById(R.id.tvStatInProgress);
+        tvStatCompleted = findViewById(R.id.tvStatCompleted);
+        tvStatOverdue = findViewById(R.id.tvStatOverdue);
+        recyclerViewUpcoming = findViewById(R.id.recyclerViewUpcoming);
+        recyclerViewUpcoming.setLayoutManager(new LinearLayoutManager(this));
+
         MaterialCardView cardMatieres = findViewById(R.id.cardMatieres);
         MaterialCardView cardTaches = findViewById(R.id.cardTaches);
         MaterialCardView cardEcheances = findViewById(R.id.cardEcheances);
         MaterialCardView cardProfile = findViewById(R.id.cardProfile);
         MaterialCardView cardUsers = findViewById(R.id.cardUsers);
-        MaterialButton btnHomeLogout = findViewById(R.id.btnHomeLogout);
         BottomNavigationView bottomNavigationView = findViewById(R.id.bottomNavigationView);
 
         updateUI();
+        loadStatistics();
 
         // Theme Toggle
         btnToggleTheme.setOnClickListener(v -> {
@@ -87,9 +113,6 @@ public class HomeActivity extends AppCompatActivity {
         cardProfile.setOnClickListener(v -> startActivity(new Intent(HomeActivity.this, ProfileActivity.class)));
         cardUsers.setOnClickListener(v -> startActivity(new Intent(HomeActivity.this, UserListActivity.class)));
 
-        // Logout
-        btnHomeLogout.setOnClickListener(v -> showLogoutConfirmationDialog());
-
         // Bottom Navigation
         bottomNavigationView.setSelectedItemId(R.id.nav_home);
         bottomNavigationView.setOnItemSelectedListener(item -> {
@@ -123,6 +146,7 @@ public class HomeActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         updateUI();
+        loadStatistics();
     }
 
     private void updateUI() {
@@ -147,26 +171,65 @@ public class HomeActivity extends AppCompatActivity {
         }
     }
 
+    private void loadStatistics() {
+        int userId = sessionManager.getUserId();
+        String currentDate = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
+
+        executorService.execute(() -> {
+            int total = databaseHelper.getTaskCountByUser(userId);
+            int todo = databaseHelper.getTaskCountByStatusAndUser(userId, "TODO");
+            int inProgress = databaseHelper.getTaskCountByStatusAndUser(userId, "IN_PROGRESS");
+            int completed = databaseHelper.getTaskCountByStatusAndUser(userId, "COMPLETED");
+            int overdue = databaseHelper.getOverdueTaskCountByUser(userId, currentDate);
+            List<Task> upcoming = databaseHelper.getUpcomingDeadlinesByUser(userId, 5);
+
+            mainHandler.post(() -> {
+                if (tvStatTotal != null) tvStatTotal.setText(String.valueOf(total));
+                if (tvStatTodo != null) tvStatTodo.setText(String.valueOf(todo));
+                if (tvStatInProgress != null) tvStatInProgress.setText(String.valueOf(inProgress));
+                if (tvStatCompleted != null) tvStatCompleted.setText(String.valueOf(completed));
+                if (tvStatOverdue != null) tvStatOverdue.setText(String.valueOf(overdue));
+
+                if (recyclerViewUpcoming != null) {
+                    TaskAdapter adapter = new TaskAdapter(upcoming, new TaskAdapter.OnTaskActionListener() {
+                        @Override
+                        public void onView(Task task) {
+                            Intent intent = new Intent(HomeActivity.this, TaskDetailsActivity.class);
+                            intent.putExtra(TaskDetailsActivity.EXTRA_TASK_ID, task.getId());
+                            startActivity(intent);
+                        }
+
+                        @Override
+                        public void onEdit(Task task) {
+                            Intent intent = new Intent(HomeActivity.this, AddTaskActivity.class);
+                            intent.putExtra(AddTaskActivity.EXTRA_TASK_ID, task.getId());
+                            startActivity(intent);
+                        }
+
+                        @Override
+                        public void onDelete(Task task) {
+                            new AlertDialog.Builder(HomeActivity.this)
+                                    .setTitle(R.string.delete_task_title)
+                                    .setMessage(R.string.delete_task_confirmation)
+                                    .setPositiveButton(R.string.supprimer, (d, w) -> {
+                                        databaseHelper.deleteTask(task.getId(), userId);
+                                        loadStatistics();
+                                    })
+                                    .setNegativeButton(R.string.cancel, (d, w) -> d.dismiss())
+                                    .show();
+                        }
+                    }, databaseHelper, userId);
+                    recyclerViewUpcoming.setAdapter(adapter);
+                }
+            });
+        });
+    }
+
     private void showAcademicInfoDialog(String title, String message) {
         new AlertDialog.Builder(this)
                 .setTitle(title)
                 .setMessage(message)
                 .setPositiveButton(R.string.ok, (dialog, which) -> dialog.dismiss())
-                .show();
-    }
-
-    private void showLogoutConfirmationDialog() {
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.logout_confirm_title)
-                .setMessage(R.string.logout_confirm_message)
-                .setPositiveButton(R.string.logout_button, (dialog, which) -> {
-                    sessionManager.logoutUser();
-                    Intent intent = new Intent(HomeActivity.this, LoginActivity.class);
-                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                    startActivity(intent);
-                    finish();
-                })
-                .setNegativeButton(R.string.cancel, (dialog, which) -> dialog.dismiss())
                 .show();
     }
 }

@@ -9,8 +9,12 @@ import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.button.MaterialButton;
+
+import java.util.List;
 
 public class SubjectDetailsActivity extends AppCompatActivity {
 
@@ -19,7 +23,8 @@ public class SubjectDetailsActivity extends AppCompatActivity {
     private DatabaseHelper databaseHelper;
     private SessionManager sessionManager;
 
-    private TextView tvDetailName, tvDetailCode, tvDetailTeacher, tvDetailDescription;
+    private TextView tvDetailName, tvDetailCode, tvDetailTeacher, tvDetailDescription, tvTaskSummary;
+    private RecyclerView recyclerViewSubjectTasks;
     private int subjectId = -1;
     private Subject currentSubject;
 
@@ -36,6 +41,10 @@ public class SubjectDetailsActivity extends AppCompatActivity {
         tvDetailCode = findViewById(R.id.tvDetailCode);
         tvDetailTeacher = findViewById(R.id.tvDetailTeacher);
         tvDetailDescription = findViewById(R.id.tvDetailDescription);
+        tvTaskSummary = findViewById(R.id.tvTaskSummary);
+        recyclerViewSubjectTasks = findViewById(R.id.recyclerViewSubjectTasks);
+        recyclerViewSubjectTasks.setLayoutManager(new LinearLayoutManager(this));
+
         MaterialButton btnEditSubject = findViewById(R.id.btnEditSubject);
         MaterialButton btnDeleteSubject = findViewById(R.id.btnDeleteSubject);
 
@@ -95,6 +104,42 @@ public class SubjectDetailsActivity extends AppCompatActivity {
             } else {
                 tvDetailDescription.setText(getString(R.string.description_not_available));
             }
+
+            List<Task> tasks = databaseHelper.getTasksBySubject(subjectId, userId);
+            int completedCount = 0;
+            for (Task t : tasks) {
+                if ("COMPLETED".equalsIgnoreCase(TaskUtils.getInternalStatus(t.getStatus(), this))) {
+                    completedCount++;
+                }
+            }
+            int remainingCount = tasks.size() - completedCount;
+
+            tvTaskSummary.setText(getString(R.string.subject_tasks_summary, tasks.size(), completedCount, remainingCount));
+
+            TaskAdapter adapter = new TaskAdapter(tasks, new TaskAdapter.OnTaskActionListener() {
+                @Override
+                public void onView(Task task) {
+                    Intent intent = new Intent(SubjectDetailsActivity.this, TaskDetailsActivity.class);
+                    intent.putExtra(TaskDetailsActivity.EXTRA_TASK_ID, task.getId());
+                    startActivity(intent);
+                }
+
+                @Override
+                public void onEdit(Task task) {
+                    Intent intent = new Intent(SubjectDetailsActivity.this, AddTaskActivity.class);
+                    intent.putExtra(AddTaskActivity.EXTRA_TASK_ID, task.getId());
+                    startActivity(intent);
+                }
+
+                @Override
+                public void onDelete(Task task) {
+                    databaseHelper.deleteTask(task.getId(), userId);
+                    loadSubjectDetails();
+                }
+            }, databaseHelper, userId);
+
+            recyclerViewSubjectTasks.setAdapter(adapter);
+
         } else {
             Toast.makeText(this, getString(R.string.subject_not_found), Toast.LENGTH_SHORT).show();
             finish();
@@ -102,9 +147,15 @@ public class SubjectDetailsActivity extends AppCompatActivity {
     }
 
     private void showDeleteConfirmationDialog() {
+        int userId = sessionManager.getUserId();
+        int taskCount = databaseHelper.getTaskCountForSubject(subjectId, userId);
+        String message = taskCount > 0 ?
+                getString(R.string.delete_subject_with_tasks_confirmation, taskCount) :
+                getString(R.string.delete_subject_confirmation);
+
         new AlertDialog.Builder(this)
                 .setTitle(R.string.delete_subject_title)
-                .setMessage(R.string.delete_subject_confirmation)
+                .setMessage(message)
                 .setPositiveButton(R.string.supprimer, (dialog, which) -> deleteSubject())
                 .setNegativeButton(R.string.cancel, (dialog, which) -> dialog.dismiss())
                 .show();

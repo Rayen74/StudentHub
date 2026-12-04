@@ -53,6 +53,7 @@ public class ProfileActivity extends AppCompatActivity {
         btnEditSaveProfile = findViewById(R.id.btnEditSaveProfile);
         btnCancelEdit = findViewById(R.id.btnCancelEdit);
         btnGoToSecurity = findViewById(R.id.btnGoToSecurity);
+        MaterialButton btnProfileLogout = findViewById(R.id.btnProfileLogout);
 
         BottomNavigationView bottomNavigationView = findViewById(R.id.bottomNavigationView);
 
@@ -83,6 +84,8 @@ public class ProfileActivity extends AppCompatActivity {
             Intent intent = new Intent(ProfileActivity.this, SecurityActivity.class);
             startActivity(intent);
         });
+
+        btnProfileLogout.setOnClickListener(v -> showLogoutConfirmationDialog());
 
         // Persistent Bottom Navigation
         bottomNavigationView.setSelectedItemId(R.id.nav_profile);
@@ -190,5 +193,20 @@ public class ProfileActivity extends AppCompatActivity {
                 }
             });
         });
+    }
+
+    private void showLogoutConfirmationDialog() {
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(R.string.logout_confirm_title)
+                .setMessage(R.string.logout_confirm_message)
+                .setPositiveButton(R.string.logout_button, (dialog, which) -> {
+                    sessionManager.logoutUser();
+                    Intent intent = new Intent(ProfileActivity.this, LoginActivity.class);
+                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    startActivity(intent);
+                    finish();
+                })
+                .setNegativeButton(R.string.cancel, (dialog, which) -> dialog.dismiss())
+                .show();
     }
 }

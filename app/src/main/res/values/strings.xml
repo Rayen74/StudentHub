@@ -181,13 +181,28 @@
     <string name="delete_task_confirmation">Voulez-vous vraiment supprimer cette tâche ?</string>
     <string name="task_subject">Matière associée</string>
     <string name="select_subject">Sélectionner une matière</string>
-    <string name="priority_low">Basse</string>
+    <string name="priority_low">Faible</string>
     <string name="priority_medium">Moyenne</string>
-    <string name="priority_high">Haute</string>
+    <string name="priority_high">Urgente</string>
     <string name="status_todo">À faire</string>
     <string name="status_in_progress">En cours</string>
     <string name="status_completed">Terminée</string>
     <string name="no_subjects_for_task">Veuillez d\'abord créer une matière.</string>
+    <string name="delete_subject_with_tasks_confirmation">Cette matière contient %1$d tâches associées qui seront également supprimées. Voulez-vous continuer ?</string>
+    <string name="stats_total_tasks">Total</string>
+    <string name="stats_todo">À faire</string>
+    <string name="stats_in_progress">En cours</string>
+    <string name="stats_completed">Terminées</string>
+    <string name="stats_overdue">En retard</string>
+    <string name="filter_all">Tous</string>
+    <string name="sort_due_date">Échéance</string>
+    <string name="sort_priority">Priorité</string>
+    <string name="sort_title">Titre</string>
+    <string name="search_tasks_hint">Rechercher une tâche...</string>
+    <string name="search_subjects_hint">Rechercher une matière...</string>
+    <string name="subject_tasks_summary">Tâches associées : %1$d (%2$d terminées, %3$d restantes)</string>
+    <string name="select_due_date">Sélectionner la date d\'échéance</string>
+    <string name="overdue_label">En retard</string>
 
     <!-- Accessibility Descriptions -->
     <string name="cd_profile_avatar">Avatar du profil</string>
