@@ -5,15 +5,19 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.GravityCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.navigation.NavigationView;
 
 import java.util.List;
 
@@ -24,6 +28,7 @@ public class SubjectsActivity extends AppCompatActivity {
     private RecyclerView recyclerViewSubjects;
     private LinearLayout layoutEmptyState;
     private MaterialButton btnAddSubject;
+    private DrawerLayout drawerLayout;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -33,20 +38,78 @@ public class SubjectsActivity extends AppCompatActivity {
         databaseHelper = new DatabaseHelper(this);
         sessionManager = new SessionManager(this);
 
-        ImageView ivBack = findViewById(R.id.ivBack);
+        ImageView btnMenu = findViewById(R.id.btnMenu);
         recyclerViewSubjects = findViewById(R.id.recyclerViewSubjects);
         layoutEmptyState = findViewById(R.id.layoutEmptyState);
         btnAddSubject = findViewById(R.id.btnAddSubject);
         MaterialButton btnAddFirstSubject = findViewById(R.id.btnAddFirstSubject);
         BottomNavigationView bottomNavigationView = findViewById(R.id.bottomNavigationView);
 
+        drawerLayout = findViewById(R.id.drawerLayout);
+        NavigationView navigationView = findViewById(R.id.navigationView);
+
         recyclerViewSubjects.setLayoutManager(new LinearLayoutManager(this));
 
-        ivBack.setOnClickListener(v -> navigateToHome());
+        // Setup Drawer Header Info
+        View headerView = navigationView.getHeaderView(0);
+        if (headerView != null) {
+            TextView tvDrawerName = headerView.findViewById(R.id.tvDrawerName);
+            TextView tvDrawerEmail = headerView.findViewById(R.id.tvDrawerEmail);
+            String fullName = sessionManager.getPrenom() + " " + sessionManager.getNom();
+            tvDrawerName.setText(fullName.trim().isEmpty() ? "Student" : fullName);
+            tvDrawerEmail.setText(sessionManager.getEmail());
+        }
+
+        btnMenu.setOnClickListener(v -> {
+            if (drawerLayout.isOpen()) {
+                drawerLayout.closeDrawer(GravityCompat.START);
+            } else {
+                drawerLayout.openDrawer(GravityCompat.START);
+            }
+        });
+
+        navigationView.setCheckedItem(R.id.nav_drawer_subjects);
+        navigationView.setNavigationItemSelectedListener(item -> {
+            drawerLayout.closeDrawer(GravityCompat.START);
+            int id = item.getItemId();
+            if (id == R.id.nav_drawer_home) {
+                navigateToHome();
+                return true;
+            } else if (id == R.id.nav_drawer_subjects) {
+                return true;
+            } else if (id == R.id.nav_drawer_tasks) {
+                Intent intent = new Intent(SubjectsActivity.this, TasksActivity.class);
+                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                startActivity(intent);
+                finish();
+                return true;
+            } else if (id == R.id.nav_drawer_profile) {
+                Intent intent = new Intent(SubjectsActivity.this, ProfileActivity.class);
+                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                startActivity(intent);
+                finish();
+                return true;
+            } else if (id == R.id.nav_drawer_users) {
+                startActivity(new Intent(SubjectsActivity.this, UserListActivity.class));
+                return true;
+            } else if (id == R.id.nav_drawer_security) {
+                startActivity(new Intent(SubjectsActivity.this, SecurityActivity.class));
+                return true;
+            } else if (id == R.id.nav_drawer_logout) {
+                showLogoutConfirmationDialog();
+                return true;
+            }
+            return false;
+        });
+
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                navigateToHome();
+                if (drawerLayout.isOpen()) {
+                    drawerLayout.closeDrawer(GravityCompat.START);
+                } else {
+                    navigateToHome();
+                }
             }
         });
 
@@ -162,5 +225,20 @@ public class SubjectsActivity extends AppCompatActivity {
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         startActivity(intent);
         finish();
+    }
+
+    private void showLogoutConfirmationDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.logout_confirm_title)
+                .setMessage(R.string.logout_confirm_message)
+                .setPositiveButton(R.string.logout_button, (dialog, which) -> {
+                    sessionManager.logoutUser();
+                    Intent intent = new Intent(SubjectsActivity.this, LoginActivity.class);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    startActivity(intent);
+                    finish();
+                })
+                .setNegativeButton(R.string.cancel, (dialog, which) -> dialog.dismiss())
+                .show();
     }
 }

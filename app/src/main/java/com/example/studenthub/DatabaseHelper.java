@@ -8,8 +8,11 @@ import android.database.sqlite.SQLiteOpenHelper;
 
 import at.favre.lib.crypto.bcrypt.BCrypt;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 public class DatabaseHelper extends SQLiteOpenHelper {
 
@@ -39,6 +42,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public static final String TASK_DUE_DATE = "due_date";
     public static final String TASK_PRIORITY = "priority";
     public static final String TASK_STATUS = "status";
+    public static final String TASK_COMPLETED_AT = "completed_at";
     public static final String TASK_SUBJECT_ID = "subject_id";
     public static final String TASK_USER_ID = "user_id";
 
@@ -71,6 +75,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                     TASK_DUE_DATE + " TEXT, " +
                     TASK_PRIORITY + " TEXT, " +
                     TASK_STATUS + " TEXT, " +
+                    TASK_COMPLETED_AT + " TEXT, " +
                     TASK_SUBJECT_ID + " INTEGER NOT NULL, " +
                     TASK_USER_ID + " INTEGER NOT NULL, " +
                     "FOREIGN KEY (" + TASK_SUBJECT_ID + ") REFERENCES " + TABLE_SUBJECTS + "(" + SUB_ID + ") ON DELETE CASCADE, " +
@@ -158,13 +163,19 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             }
 
             if (oldVersion < 4) {
-                // Add subjects table for version 4 upgrade without dropping users
                 db.execSQL(TABLE_SUBJECTS_CREATE);
             }
 
             if (oldVersion < 5) {
-                // Add tasks table for version 5 upgrade without dropping users or subjects
                 db.execSQL(TABLE_TASKS_CREATE);
+            }
+
+            if (oldVersion < 6) {
+                try {
+                    db.execSQL("ALTER TABLE " + TABLE_TASKS + " ADD COLUMN " + TASK_COMPLETED_AT + " TEXT;");
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
             }
 
             db.setTransactionSuccessful();
@@ -243,53 +254,75 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     public User getUserById(int userId) {
         SQLiteDatabase db = this.getReadableDatabase();
-        Cursor cursor = db.query(TABLE_USERS,
-                new String[]{COLUMN_ID, COLUMN_NOM, COLUMN_PRENOM, COLUMN_EMAIL},
-                COLUMN_ID + " = ?",
-                new String[]{String.valueOf(userId)},
-                null, null, null);
-
+        Cursor cursor = null;
         User user = null;
-        if (cursor != null && cursor.moveToFirst()) {
-            int id = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_ID));
-            String nom = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_NOM));
-            String prenom = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_PRENOM));
-            String userEmail = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_EMAIL));
+        try {
+            cursor = db.query(TABLE_USERS,
+                    new String[]{COLUMN_ID, COLUMN_NOM, COLUMN_PRENOM, COLUMN_EMAIL},
+                    COLUMN_ID + " = ?",
+                    new String[]{String.valueOf(userId)},
+                    null, null, null);
 
-            user = new User(id, nom, prenom, userEmail);
-            cursor.close();
+            if (cursor != null && cursor.moveToFirst()) {
+                int id = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_ID));
+                String nom = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_NOM));
+                String prenom = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_PRENOM));
+                String userEmail = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_EMAIL));
+
+                user = new User(id, nom, prenom, userEmail);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        } finally {
+            if (cursor != null) {
+                cursor.close();
+            }
+            db.close();
         }
-        db.close();
         return user;
     }
 
     public boolean verifyCurrentPassword(int userId, String plainPassword) {
         SQLiteDatabase db = this.getReadableDatabase();
-        Cursor cursor = db.query(TABLE_USERS,
-                new String[]{COLUMN_PASSWORD_HASH},
-                COLUMN_ID + " = ?",
-                new String[]{String.valueOf(userId)},
-                null, null, null);
-
+        Cursor cursor = null;
         boolean verified = false;
-        if (cursor != null && cursor.moveToFirst()) {
-            String storedHash = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_PASSWORD_HASH));
-            verified = BCrypt.verifyer().verify(plainPassword.toCharArray(), storedHash).verified;
-            cursor.close();
+        try {
+            cursor = db.query(TABLE_USERS,
+                    new String[]{COLUMN_PASSWORD_HASH},
+                    COLUMN_ID + " = ?",
+                    new String[]{String.valueOf(userId)},
+                    null, null, null);
+
+            if (cursor != null && cursor.moveToFirst()) {
+                String storedHash = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_PASSWORD_HASH));
+                verified = BCrypt.verifyer().verify(plainPassword.toCharArray(), storedHash).verified;
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        } finally {
+            if (cursor != null) {
+                cursor.close();
+            }
+            db.close();
         }
-        db.close();
         return verified;
     }
 
     public boolean updateUserProfile(int userId, String nom, String prenom) {
         SQLiteDatabase db = this.getWritableDatabase();
-        ContentValues values = new ContentValues();
-        values.put(COLUMN_NOM, nom);
-        values.put(COLUMN_PRENOM, prenom);
+        try {
+            ContentValues values = new ContentValues();
+            values.put(COLUMN_NOM, nom);
+            values.put(COLUMN_PRENOM, prenom);
 
-        int rows = db.update(TABLE_USERS, values, COLUMN_ID + " = ?", new String[]{String.valueOf(userId)});
-        db.close();
-        return rows > 0;
+            int rows = db.update(TABLE_USERS, values, COLUMN_ID + " = ?", new String[]{String.valueOf(userId)});
+            return rows > 0;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        } finally {
+            db.close();
+        }
     }
 
     public boolean updateUserPassword(int userId, String newPlainPassword) {
@@ -349,7 +382,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return userList;
     }
 
-    // --- Subject CRUD methods (with mandatory ownership protection) ---
+    // --- Subject CRUD methods ---
 
     public long insertSubject(Subject subject) {
         SQLiteDatabase db = this.getWritableDatabase();
@@ -439,7 +472,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return rows > 0;
     }
 
-    // --- Task CRUD methods (with mandatory ownership protection) ---
+    // --- Task CRUD methods with completed_at tracking ---
 
     public long insertTask(Task task) {
         SQLiteDatabase db = this.getWritableDatabase();
@@ -452,6 +485,13 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         values.put(TASK_SUBJECT_ID, task.getSubjectId());
         values.put(TASK_USER_ID, task.getUserId());
 
+        if ("COMPLETED".equalsIgnoreCase(task.getStatus())) {
+            String currentDate = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
+            values.put(TASK_COMPLETED_AT, currentDate);
+        } else {
+            values.putNull(TASK_COMPLETED_AT);
+        }
+
         long id = db.insert(TABLE_TASKS, null, values);
         db.close();
         return id;
@@ -461,7 +501,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         List<Task> tasks = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
         Cursor cursor = db.query(TABLE_TASKS,
-                new String[]{TASK_ID, TASK_TITLE, TASK_DESC, TASK_DUE_DATE, TASK_PRIORITY, TASK_STATUS, TASK_SUBJECT_ID, TASK_USER_ID},
+                new String[]{TASK_ID, TASK_TITLE, TASK_DESC, TASK_DUE_DATE, TASK_PRIORITY, TASK_STATUS, TASK_COMPLETED_AT, TASK_SUBJECT_ID, TASK_USER_ID},
                 TASK_USER_ID + " = ?",
                 new String[]{String.valueOf(userId)},
                 null, null, TASK_ID + " DESC");
@@ -474,38 +514,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 String dueDate = cursor.getString(cursor.getColumnIndexOrThrow(TASK_DUE_DATE));
                 String priority = cursor.getString(cursor.getColumnIndexOrThrow(TASK_PRIORITY));
                 String status = cursor.getString(cursor.getColumnIndexOrThrow(TASK_STATUS));
+                String completedAt = cursor.getString(cursor.getColumnIndexOrThrow(TASK_COMPLETED_AT));
                 int subjectId = cursor.getInt(cursor.getColumnIndexOrThrow(TASK_SUBJECT_ID));
                 int uId = cursor.getInt(cursor.getColumnIndexOrThrow(TASK_USER_ID));
 
-                tasks.add(new Task(id, title, description, dueDate, priority, status, subjectId, uId));
-            } while (cursor.moveToNext());
-            cursor.close();
-        }
-        db.close();
-        return tasks;
-    }
-
-    public List<Task> getTasksBySubject(int subjectId) {
-        List<Task> tasks = new ArrayList<>();
-        SQLiteDatabase db = this.getReadableDatabase();
-        Cursor cursor = db.query(TABLE_TASKS,
-                new String[]{TASK_ID, TASK_TITLE, TASK_DESC, TASK_DUE_DATE, TASK_PRIORITY, TASK_STATUS, TASK_SUBJECT_ID, TASK_USER_ID},
-                TASK_SUBJECT_ID + " = ?",
-                new String[]{String.valueOf(subjectId)},
-                null, null, TASK_ID + " DESC");
-
-        if (cursor != null && cursor.moveToFirst()) {
-            do {
-                int id = cursor.getInt(cursor.getColumnIndexOrThrow(TASK_ID));
-                String title = cursor.getString(cursor.getColumnIndexOrThrow(TASK_TITLE));
-                String description = cursor.getString(cursor.getColumnIndexOrThrow(TASK_DESC));
-                String dueDate = cursor.getString(cursor.getColumnIndexOrThrow(TASK_DUE_DATE));
-                String priority = cursor.getString(cursor.getColumnIndexOrThrow(TASK_PRIORITY));
-                String status = cursor.getString(cursor.getColumnIndexOrThrow(TASK_STATUS));
-                int sId = cursor.getInt(cursor.getColumnIndexOrThrow(TASK_SUBJECT_ID));
-                int uId = cursor.getInt(cursor.getColumnIndexOrThrow(TASK_USER_ID));
-
-                tasks.add(new Task(id, title, description, dueDate, priority, status, sId, uId));
+                tasks.add(new Task(id, title, description, dueDate, priority, status, completedAt, subjectId, uId));
             } while (cursor.moveToNext());
             cursor.close();
         }
@@ -517,7 +530,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         List<Task> tasks = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
         Cursor cursor = db.query(TABLE_TASKS,
-                new String[]{TASK_ID, TASK_TITLE, TASK_DESC, TASK_DUE_DATE, TASK_PRIORITY, TASK_STATUS, TASK_SUBJECT_ID, TASK_USER_ID},
+                new String[]{TASK_ID, TASK_TITLE, TASK_DESC, TASK_DUE_DATE, TASK_PRIORITY, TASK_STATUS, TASK_COMPLETED_AT, TASK_SUBJECT_ID, TASK_USER_ID},
                 TASK_SUBJECT_ID + " = ? AND " + TASK_USER_ID + " = ?",
                 new String[]{String.valueOf(subjectId), String.valueOf(userId)},
                 null, null, TASK_ID + " DESC");
@@ -530,10 +543,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 String dueDate = cursor.getString(cursor.getColumnIndexOrThrow(TASK_DUE_DATE));
                 String priority = cursor.getString(cursor.getColumnIndexOrThrow(TASK_PRIORITY));
                 String status = cursor.getString(cursor.getColumnIndexOrThrow(TASK_STATUS));
+                String completedAt = cursor.getString(cursor.getColumnIndexOrThrow(TASK_COMPLETED_AT));
                 int sId = cursor.getInt(cursor.getColumnIndexOrThrow(TASK_SUBJECT_ID));
                 int uId = cursor.getInt(cursor.getColumnIndexOrThrow(TASK_USER_ID));
 
-                tasks.add(new Task(id, title, description, dueDate, priority, status, sId, uId));
+                tasks.add(new Task(id, title, description, dueDate, priority, status, completedAt, sId, uId));
             } while (cursor.moveToNext());
             cursor.close();
         }
@@ -544,7 +558,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public Task getTaskByIdAndUser(int taskId, int userId) {
         SQLiteDatabase db = this.getReadableDatabase();
         Cursor cursor = db.query(TABLE_TASKS,
-                new String[]{TASK_ID, TASK_TITLE, TASK_DESC, TASK_DUE_DATE, TASK_PRIORITY, TASK_STATUS, TASK_SUBJECT_ID, TASK_USER_ID},
+                new String[]{TASK_ID, TASK_TITLE, TASK_DESC, TASK_DUE_DATE, TASK_PRIORITY, TASK_STATUS, TASK_COMPLETED_AT, TASK_SUBJECT_ID, TASK_USER_ID},
                 TASK_ID + " = ? AND " + TASK_USER_ID + " = ?",
                 new String[]{String.valueOf(taskId), String.valueOf(userId)},
                 null, null, null);
@@ -557,10 +571,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             String dueDate = cursor.getString(cursor.getColumnIndexOrThrow(TASK_DUE_DATE));
             String priority = cursor.getString(cursor.getColumnIndexOrThrow(TASK_PRIORITY));
             String status = cursor.getString(cursor.getColumnIndexOrThrow(TASK_STATUS));
+            String completedAt = cursor.getString(cursor.getColumnIndexOrThrow(TASK_COMPLETED_AT));
             int subjectId = cursor.getInt(cursor.getColumnIndexOrThrow(TASK_SUBJECT_ID));
             int uId = cursor.getInt(cursor.getColumnIndexOrThrow(TASK_USER_ID));
 
-            task = new Task(id, title, description, dueDate, priority, status, subjectId, uId);
+            task = new Task(id, title, description, dueDate, priority, status, completedAt, subjectId, uId);
             cursor.close();
         }
         db.close();
@@ -570,8 +585,23 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public boolean updateTask(Task task, int userId) {
         Task existing = getTaskByIdAndUser(task.getId(), userId);
         String statusToSave = task.getStatus();
-        if (existing != null && "COMPLETED".equalsIgnoreCase(existing.getStatus())) {
-            statusToSave = "COMPLETED";
+        String completedAtToSave = null;
+
+        if (existing != null) {
+            String oldStatus = existing.getStatus();
+            if ("COMPLETED".equalsIgnoreCase(statusToSave)) {
+                if ("COMPLETED".equalsIgnoreCase(oldStatus) && existing.getCompletedAt() != null && !existing.getCompletedAt().isEmpty()) {
+                    completedAtToSave = existing.getCompletedAt();
+                } else {
+                    completedAtToSave = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
+                }
+            } else {
+                completedAtToSave = null;
+            }
+        } else {
+            if ("COMPLETED".equalsIgnoreCase(statusToSave)) {
+                completedAtToSave = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
+            }
         }
 
         SQLiteDatabase db = this.getWritableDatabase();
@@ -581,6 +611,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         values.put(TASK_DUE_DATE, task.getDueDate());
         values.put(TASK_PRIORITY, task.getPriority());
         values.put(TASK_STATUS, statusToSave);
+        if (completedAtToSave != null) {
+            values.put(TASK_COMPLETED_AT, completedAtToSave);
+        } else {
+            values.putNull(TASK_COMPLETED_AT);
+        }
         values.put(TASK_SUBJECT_ID, task.getSubjectId());
 
         int rows = db.update(TABLE_TASKS, values,
@@ -591,33 +626,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     public boolean updateTask(Task task) {
-        String statusToSave = task.getStatus();
-        SQLiteDatabase readDb = this.getReadableDatabase();
-        Cursor cursor = readDb.query(TABLE_TASKS, new String[]{TASK_STATUS}, TASK_ID + " = ?", new String[]{String.valueOf(task.getId())}, null, null, null);
-        if (cursor != null && cursor.moveToFirst()) {
-            String existingStatus = cursor.getString(0);
-            if ("COMPLETED".equalsIgnoreCase(existingStatus)) {
-                statusToSave = "COMPLETED";
-            }
-            cursor.close();
-        }
-        readDb.close();
-
-        SQLiteDatabase db = this.getWritableDatabase();
-        ContentValues values = new ContentValues();
-        values.put(TASK_TITLE, task.getTitle());
-        values.put(TASK_DESC, task.getDescription());
-        values.put(TASK_DUE_DATE, task.getDueDate());
-        values.put(TASK_PRIORITY, task.getPriority());
-        values.put(TASK_STATUS, statusToSave);
-        values.put(TASK_SUBJECT_ID, task.getSubjectId());
-        values.put(TASK_USER_ID, task.getUserId());
-
-        int rows = db.update(TABLE_TASKS, values,
-                TASK_ID + " = ?",
-                new String[]{String.valueOf(task.getId())});
-        db.close();
-        return rows > 0;
+        return updateTask(task, task.getUserId());
     }
 
     public boolean deleteTask(int taskId, int userId) {
@@ -625,15 +634,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         int rows = db.delete(TABLE_TASKS,
                 TASK_ID + " = ? AND " + TASK_USER_ID + " = ?",
                 new String[]{String.valueOf(taskId), String.valueOf(userId)});
-        db.close();
-        return rows > 0;
-    }
-
-    public boolean deleteTask(int taskId) {
-        SQLiteDatabase db = this.getWritableDatabase();
-        int rows = db.delete(TABLE_TASKS,
-                TASK_ID + " = ?",
-                new String[]{String.valueOf(taskId)});
         db.close();
         return rows > 0;
     }
@@ -694,6 +694,38 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return count;
     }
 
+    public int getCompletedTaskCountForDate(int userId, String date) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.rawQuery("SELECT COUNT(*) FROM " + TABLE_TASKS + " WHERE " + TASK_USER_ID + " = ? AND " + TASK_STATUS + " = 'COMPLETED' AND " + TASK_COMPLETED_AT + " = ?", new String[]{String.valueOf(userId), date});
+        int count = 0;
+        if (cursor != null) {
+            if (cursor.moveToFirst()) {
+                count = cursor.getInt(0);
+            }
+            cursor.close();
+        }
+        db.close();
+        return count;
+    }
+
+    public int getTaskCountByPriorityAndUser(int userId, String priority, boolean unfinishedOnly) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        String query = "SELECT COUNT(*) FROM " + TABLE_TASKS + " WHERE " + TASK_USER_ID + " = ? AND " + TASK_PRIORITY + " = ?";
+        if (unfinishedOnly) {
+            query += " AND " + TASK_STATUS + " != 'COMPLETED'";
+        }
+        Cursor cursor = db.rawQuery(query, new String[]{String.valueOf(userId), priority});
+        int count = 0;
+        if (cursor != null) {
+            if (cursor.moveToFirst()) {
+                count = cursor.getInt(0);
+            }
+            cursor.close();
+        }
+        db.close();
+        return count;
+    }
+
     public List<Task> getUpcomingDeadlinesByUser(int userId, int limit) {
         List<Task> tasks = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
@@ -706,10 +738,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 String dueDate = cursor.getString(cursor.getColumnIndexOrThrow(TASK_DUE_DATE));
                 String priority = cursor.getString(cursor.getColumnIndexOrThrow(TASK_PRIORITY));
                 String status = cursor.getString(cursor.getColumnIndexOrThrow(TASK_STATUS));
+                String completedAt = cursor.getString(cursor.getColumnIndexOrThrow(TASK_COMPLETED_AT));
                 int subjectId = cursor.getInt(cursor.getColumnIndexOrThrow(TASK_SUBJECT_ID));
                 int uId = cursor.getInt(cursor.getColumnIndexOrThrow(TASK_USER_ID));
 
-                tasks.add(new Task(id, title, description, dueDate, priority, status, subjectId, uId));
+                tasks.add(new Task(id, title, description, dueDate, priority, status, completedAt, subjectId, uId));
             } while (cursor.moveToNext());
             cursor.close();
         }

@@ -11,9 +11,12 @@ import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.view.GravityCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.navigation.NavigationView;
 import com.google.android.material.textfield.TextInputEditText;
 
 import java.util.concurrent.ExecutorService;
@@ -27,6 +30,7 @@ public class ProfileActivity extends AppCompatActivity {
     private TextInputEditText etProfileNom, etProfilePrenom, etProfileEmail;
     private TextView tvAvatarInitials, tvProfileFullName, tvProfileHeaderEmail;
     private MaterialButton btnEditSaveProfile, btnCancelEdit, btnGoToSecurity;
+    private DrawerLayout drawerLayout;
 
     private boolean isEditing = false;
     private final ExecutorService executorService = Executors.newSingleThreadExecutor();
@@ -41,7 +45,11 @@ public class ProfileActivity extends AppCompatActivity {
 
         setContentView(R.layout.activity_profile);
 
+        ImageView btnMenu = findViewById(R.id.btnMenu);
         ImageView ivBack = findViewById(R.id.ivBack);
+        drawerLayout = findViewById(R.id.drawerLayout);
+        NavigationView navigationView = findViewById(R.id.navigationView);
+
         tvAvatarInitials = findViewById(R.id.tvAvatarInitials);
         tvProfileFullName = findViewById(R.id.tvProfileFullName);
         tvProfileHeaderEmail = findViewById(R.id.tvProfileHeaderEmail);
@@ -57,15 +65,84 @@ public class ProfileActivity extends AppCompatActivity {
 
         BottomNavigationView bottomNavigationView = findViewById(R.id.bottomNavigationView);
 
-        loadProfileData();
+        // Setup Drawer Header Info
+        if (navigationView != null) {
+            View headerView = navigationView.getHeaderView(0);
+            if (headerView != null) {
+                TextView tvDrawerName = headerView.findViewById(R.id.tvDrawerName);
+                TextView tvDrawerEmail = headerView.findViewById(R.id.tvDrawerEmail);
+                String fullName = sessionManager.getPrenom() + " " + sessionManager.getNom();
+                if (tvDrawerName != null) {
+                    tvDrawerName.setText(fullName.trim().isEmpty() ? "Student" : fullName.trim());
+                }
+                if (tvDrawerEmail != null) {
+                    tvDrawerEmail.setText(sessionManager.getEmail());
+                }
+            }
 
-        ivBack.setOnClickListener(v -> navigateToHome());
+            navigationView.setCheckedItem(R.id.nav_drawer_profile);
+            navigationView.setNavigationItemSelectedListener(item -> {
+                if (drawerLayout != null) {
+                    drawerLayout.closeDrawer(GravityCompat.START);
+                }
+                int id = item.getItemId();
+                if (id == R.id.nav_drawer_home) {
+                    navigateToHome();
+                    return true;
+                } else if (id == R.id.nav_drawer_subjects) {
+                    Intent intent = new Intent(ProfileActivity.this, SubjectsActivity.class);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                    startActivity(intent);
+                    finish();
+                    return true;
+                } else if (id == R.id.nav_drawer_tasks) {
+                    Intent intent = new Intent(ProfileActivity.this, TasksActivity.class);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                    startActivity(intent);
+                    finish();
+                    return true;
+                } else if (id == R.id.nav_drawer_profile) {
+                    return true;
+                } else if (id == R.id.nav_drawer_users) {
+                    startActivity(new Intent(ProfileActivity.this, UserListActivity.class));
+                    return true;
+                } else if (id == R.id.nav_drawer_security) {
+                    startActivity(new Intent(ProfileActivity.this, SecurityActivity.class));
+                    return true;
+                } else if (id == R.id.nav_drawer_logout) {
+                    showLogoutConfirmationDialog();
+                    return true;
+                }
+                return false;
+            });
+        }
+
+        if (btnMenu != null && drawerLayout != null) {
+            btnMenu.setOnClickListener(v -> {
+                if (drawerLayout.isOpen()) {
+                    drawerLayout.closeDrawer(GravityCompat.START);
+                } else {
+                    drawerLayout.openDrawer(GravityCompat.START);
+                }
+            });
+        }
+
+        if (ivBack != null) {
+            ivBack.setOnClickListener(v -> navigateToHome());
+        }
+
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                navigateToHome();
+                if (drawerLayout != null && drawerLayout.isOpen()) {
+                    drawerLayout.closeDrawer(GravityCompat.START);
+                } else {
+                    navigateToHome();
+                }
             }
         });
+
+        loadProfileData();
 
         btnEditSaveProfile.setOnClickListener(v -> {
             if (!isEditing) {
@@ -88,29 +165,31 @@ public class ProfileActivity extends AppCompatActivity {
         btnProfileLogout.setOnClickListener(v -> showLogoutConfirmationDialog());
 
         // Persistent Bottom Navigation
-        bottomNavigationView.setSelectedItemId(R.id.nav_profile);
-        bottomNavigationView.setOnItemSelectedListener(item -> {
-            int id = item.getItemId();
-            if (id == R.id.nav_home) {
-                navigateToHome();
-                return true;
-            } else if (id == R.id.nav_subjects) {
-                Intent intent = new Intent(ProfileActivity.this, SubjectsActivity.class);
-                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                startActivity(intent);
-                finish();
-                return true;
-            } else if (id == R.id.nav_tasks) {
-                Intent intent = new Intent(ProfileActivity.this, TasksActivity.class);
-                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                startActivity(intent);
-                finish();
-                return true;
-            } else if (id == R.id.nav_profile) {
-                return true;
-            }
-            return false;
-        });
+        if (bottomNavigationView != null) {
+            bottomNavigationView.setSelectedItemId(R.id.nav_profile);
+            bottomNavigationView.setOnItemSelectedListener(item -> {
+                int id = item.getItemId();
+                if (id == R.id.nav_home) {
+                    navigateToHome();
+                    return true;
+                } else if (id == R.id.nav_subjects) {
+                    Intent intent = new Intent(ProfileActivity.this, SubjectsActivity.class);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                    startActivity(intent);
+                    finish();
+                    return true;
+                } else if (id == R.id.nav_tasks) {
+                    Intent intent = new Intent(ProfileActivity.this, TasksActivity.class);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                    startActivity(intent);
+                    finish();
+                    return true;
+                } else if (id == R.id.nav_profile) {
+                    return true;
+                }
+                return false;
+            });
+        }
     }
 
     private void navigateToHome() {
@@ -122,57 +201,79 @@ public class ProfileActivity extends AppCompatActivity {
 
     private void loadProfileData() {
         executorService.execute(() -> {
-            int userId = sessionManager.getUserId();
-            User user = databaseHelper.getUserById(userId);
+            User user = null;
+            try {
+                int userId = sessionManager.getUserId();
+                user = databaseHelper.getUserById(userId);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+
             if (user == null) {
-                user = new User(userId, sessionManager.getNom(), sessionManager.getPrenom(), sessionManager.getEmail());
+                user = new User(
+                        sessionManager.getUserId(),
+                        sessionManager.getNom(),
+                        sessionManager.getPrenom(),
+                        sessionManager.getEmail()
+                );
             }
 
             final User finalUser = user;
             mainHandler.post(() -> {
-                String nom = finalUser.getNom();
-                String prenom = finalUser.getPrenom();
-                String email = finalUser.getEmail();
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
 
-                etProfileNom.setText(nom);
-                etProfilePrenom.setText(prenom);
-                etProfileEmail.setText(email);
+                String nom = finalUser.getNom() != null ? finalUser.getNom() : "";
+                String prenom = finalUser.getPrenom() != null ? finalUser.getPrenom() : "";
+                String email = finalUser.getEmail() != null ? finalUser.getEmail() : "";
 
-                tvProfileFullName.setText(nom + " " + prenom);
-                tvProfileHeaderEmail.setText(email);
+                if (etProfileNom != null) etProfileNom.setText(nom);
+                if (etProfilePrenom != null) etProfilePrenom.setText(prenom);
+                if (etProfileEmail != null) etProfileEmail.setText(email);
+
+                if (tvProfileFullName != null) {
+                    String fullName = (nom + " " + prenom).trim();
+                    tvProfileFullName.setText(fullName.isEmpty() ? "Student" : fullName);
+                }
+                if (tvProfileHeaderEmail != null) {
+                    tvProfileHeaderEmail.setText(email);
+                }
 
                 String initials = "";
-                if (prenom != null && !prenom.isEmpty()) {
+                if (!prenom.isEmpty()) {
                     initials += prenom.substring(0, 1).toUpperCase();
                 }
-                if (nom != null && !nom.isEmpty()) {
+                if (!nom.isEmpty()) {
                     initials += nom.substring(0, 1).toUpperCase();
                 }
                 if (initials.isEmpty()) {
                     initials = "U";
                 }
-                tvAvatarInitials.setText(initials);
+                if (tvAvatarInitials != null) {
+                    tvAvatarInitials.setText(initials);
+                }
             });
         });
     }
 
     private void setEditingMode(boolean enabled) {
         isEditing = enabled;
-        etProfileNom.setEnabled(enabled);
-        etProfilePrenom.setEnabled(enabled);
+        if (etProfileNom != null) etProfileNom.setEnabled(enabled);
+        if (etProfilePrenom != null) etProfilePrenom.setEnabled(enabled);
 
         if (enabled) {
-            btnEditSaveProfile.setText(getString(R.string.profile_save_changes_button));
-            btnCancelEdit.setVisibility(View.VISIBLE);
+            if (btnEditSaveProfile != null) btnEditSaveProfile.setText(getString(R.string.profile_save_changes_button));
+            if (btnCancelEdit != null) btnCancelEdit.setVisibility(View.VISIBLE);
         } else {
-            btnEditSaveProfile.setText(getString(R.string.profile_edit_button));
-            btnCancelEdit.setVisibility(View.GONE);
+            if (btnEditSaveProfile != null) btnEditSaveProfile.setText(getString(R.string.profile_edit_button));
+            if (btnCancelEdit != null) btnCancelEdit.setVisibility(View.GONE);
         }
     }
 
     private void saveProfileChanges() {
-        String newNom = etProfileNom.getText() != null ? etProfileNom.getText().toString().trim() : "";
-        String newPrenom = etProfilePrenom.getText() != null ? etProfilePrenom.getText().toString().trim() : "";
+        String newNom = etProfileNom != null && etProfileNom.getText() != null ? etProfileNom.getText().toString().trim() : "";
+        String newPrenom = etProfilePrenom != null && etProfilePrenom.getText() != null ? etProfilePrenom.getText().toString().trim() : "";
 
         if (newNom.isEmpty() || newPrenom.isEmpty()) {
             Toast.makeText(this, getString(R.string.profile_empty_names_error), Toast.LENGTH_SHORT).show();
@@ -181,15 +282,26 @@ public class ProfileActivity extends AppCompatActivity {
 
         int userId = sessionManager.getUserId();
         executorService.execute(() -> {
-            boolean success = databaseHelper.updateUserProfile(userId, newNom, newPrenom);
+            boolean success = false;
+            try {
+                success = databaseHelper.updateUserProfile(userId, newNom, newPrenom);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+
+            final boolean finalSuccess = success;
             mainHandler.post(() -> {
-                if (success) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+
+                if (finalSuccess) {
                     sessionManager.updateUserInfo(newNom, newPrenom);
-                    Toast.makeText(this, getString(R.string.profile_update_success), Toast.LENGTH_SHORT).show();
+                    Toast.makeText(ProfileActivity.this, getString(R.string.profile_update_success), Toast.LENGTH_SHORT).show();
                     loadProfileData();
                     setEditingMode(false);
                 } else {
-                    Toast.makeText(this, getString(R.string.profile_update_error), Toast.LENGTH_SHORT).show();
+                    Toast.makeText(ProfileActivity.this, getString(R.string.profile_update_error), Toast.LENGTH_SHORT).show();
                 }
             });
         });
@@ -208,5 +320,11 @@ public class ProfileActivity extends AppCompatActivity {
                 })
                 .setNegativeButton(R.string.cancel, (dialog, which) -> dialog.dismiss())
                 .show();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        executorService.shutdown();
     }
 }

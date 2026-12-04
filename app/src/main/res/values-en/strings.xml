@@ -215,4 +215,21 @@
     <string name="cd_logout_icon">Logout Icon</string>
     <string name="cd_security_icon">Security Icon</string>
     <string name="cd_lock_icon">Lock Icon</string>
+
+    <!-- Drawer Menu & Charts -->
+    <string name="nav_drawer_home">Dashboard</string>
+    <string name="nav_drawer_subjects">Courses</string>
+    <string name="nav_drawer_tasks">Tasks</string>
+    <string name="nav_drawer_profile">Profile</string>
+    <string name="nav_drawer_users">Users</string>
+    <string name="nav_drawer_security">Security</string>
+    <string name="nav_drawer_logout">Logout</string>
+    <string name="chart_task_progress">Task Progress</string>
+    <string name="chart_weekly_productivity">Weekly Productivity</string>
+    <string name="chart_task_priorities">Task Priorities</string>
+    <string name="greeting_morning">Good morning, %1$s</string>
+    <string name="greeting_afternoon">Good afternoon, %1$s</string>
+    <string name="greeting_evening">Good evening, %1$s</string>
+    <string name="cd_drawer_open">Open navigation drawer</string>
+    <string name="cd_drawer_close">Close navigation drawer</string>
 </resources>

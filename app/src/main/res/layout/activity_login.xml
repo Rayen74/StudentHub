@@ -15,12 +15,21 @@
         android:padding="24dp"
         android:gravity="center_horizontal">
 
+        <!-- Official StudentHub Logo -->
+        <ImageView
+            android:id="@+id/ivLoginLogo"
+            android:layout_width="80dp"
+            android:layout_height="80dp"
+            android:src="@drawable/ic_studenthub_logo"
+            android:contentDescription="@string/app_name"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="8dp" />
+
         <!-- Top Lottie Animation -->
         <com.airbnb.lottie.LottieAnimationView
             android:id="@+id/lottieLogin"
-            android:layout_width="160dp"
-            android:layout_height="160dp"
-            android:layout_marginTop="24dp"
+            android:layout_width="140dp"
+            android:layout_height="140dp"
             app:lottie_rawRes="@raw/welcome"
             app:lottie_autoPlay="true"
             app:lottie_loop="true" />

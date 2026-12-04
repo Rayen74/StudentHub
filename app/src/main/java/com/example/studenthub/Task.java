@@ -7,6 +7,7 @@ public class Task {
     private String dueDate;
     private String priority;
     private String status;
+    private String completedAt;
     private int subjectId;
     private int userId;
 
@@ -27,6 +28,18 @@ public class Task {
         this.dueDate = dueDate;
         this.priority = priority;
         this.status = status;
+        this.subjectId = subjectId;
+        this.userId = userId;
+    }
+
+    public Task(int id, String title, String description, String dueDate, String priority, String status, String completedAt, int subjectId, int userId) {
+        this.id = id;
+        this.title = title;
+        this.description = description;
+        this.dueDate = dueDate;
+        this.priority = priority;
+        this.status = status;
+        this.completedAt = completedAt;
         this.subjectId = subjectId;
         this.userId = userId;
     }
@@ -77,6 +90,14 @@ public class Task {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public String getCompletedAt() {
+        return completedAt;
+    }
+
+    public void setCompletedAt(String completedAt) {
+        this.completedAt = completedAt;
     }
 
     public int getSubjectId() {

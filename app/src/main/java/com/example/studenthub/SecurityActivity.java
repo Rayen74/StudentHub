@@ -120,6 +120,7 @@ public class SecurityActivity extends AppCompatActivity {
             boolean isCurrentValid = databaseHelper.verifyCurrentPassword(userId, currentPass);
             if (!isCurrentValid) {
                 mainHandler.post(() -> {
+                    if (isFinishing() || isDestroyed()) return;
                     Toast.makeText(SecurityActivity.this, getString(R.string.password_current_incorrect), Toast.LENGTH_SHORT).show();
                     btnUpdatePassword.setEnabled(true);
                     btnUpdatePassword.setText(getString(R.string.update_password_button));
@@ -129,6 +130,7 @@ public class SecurityActivity extends AppCompatActivity {
 
             boolean success = databaseHelper.updateUserPassword(userId, newPass);
             mainHandler.post(() -> {
+                if (isFinishing() || isDestroyed()) return;
                 if (success) {
                     Toast.makeText(SecurityActivity.this, getString(R.string.password_updated_successfully), Toast.LENGTH_LONG).show();
                     finish();
@@ -139,5 +141,11 @@ public class SecurityActivity extends AppCompatActivity {
                 }
             });
         });
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        executorService.shutdown();
     }
 }
