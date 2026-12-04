@@ -155,6 +155,38 @@
     <string name="supprimer">Supprimer</string>
     <string name="details">Détails</string>
 
+    <!-- Task Management -->
+    <string name="tasks_title">Mes tâches</string>
+    <string name="add_task">Ajouter une tâche</string>
+    <string name="edit_task">Modifier la tâche</string>
+    <string name="task_title">Titre de la tâche</string>
+    <string name="task_description">Description / Notes</string>
+    <string name="task_due_date">Date d\'échéance</string>
+    <string name="task_priority">Priorité</string>
+    <string name="task_status">Statut</string>
+    <string name="task_details">Détails de la tâche</string>
+    <string name="no_tasks">Vous n\'avez encore ajouté aucune tâche.</string>
+    <string name="add_task_button">Ajouter</string>
+    <string name="save_task_changes">Enregistrer les modifications</string>
+    <string name="task_added_successfully">Tâche ajoutée avec succès.</string>
+    <string name="task_updated_successfully">Tâche mise à jour avec succès.</string>
+    <string name="task_deleted_successfully">Tâche supprimée avec succès.</string>
+    <string name="task_title_required">Veuillez saisir le titre de la tâche.</string>
+    <string name="task_not_found">Tâche introuvable.</string>
+    <string name="task_save_error">Erreur lors de l\'enregistrement de la tâche.</string>
+    <string name="task_delete_error">Erreur lors de la suppression de la tâche.</string>
+    <string name="delete_task_title">Supprimer la tâche</string>
+    <string name="delete_task_confirmation">Voulez-vous vraiment supprimer cette tâche ?</string>
+    <string name="task_subject">Matière associée</string>
+    <string name="select_subject">Sélectionner une matière</string>
+    <string name="priority_low">Basse</string>
+    <string name="priority_medium">Moyenne</string>
+    <string name="priority_high">Haute</string>
+    <string name="status_todo">À faire</string>
+    <string name="status_in_progress">En cours</string>
+    <string name="status_completed">Terminée</string>
+    <string name="no_subjects_for_task">Veuillez d\'abord créer une matière.</string>
+
     <!-- Accessibility Descriptions -->
     <string name="cd_profile_avatar">Avatar du profil</string>
     <string name="cd_back_button">Bouton retour</string>

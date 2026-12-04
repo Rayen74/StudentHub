@@ -77,7 +77,10 @@ public class HomeActivity extends AppCompatActivity {
             startActivity(intent);
         });
 
-        cardTaches.setOnClickListener(v -> showAcademicInfoDialog(getString(R.string.section_taches_title), getString(R.string.section_taches_info_message)));
+        cardTaches.setOnClickListener(v -> {
+            Intent intent = new Intent(HomeActivity.this, TasksActivity.class);
+            startActivity(intent);
+        });
         cardEcheances.setOnClickListener(v -> showAcademicInfoDialog(getString(R.string.section_echeances_title), getString(R.string.section_echeances_info_message)));
 
         // Primary Destination Cards
