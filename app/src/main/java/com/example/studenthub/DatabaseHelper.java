@@ -568,13 +568,19 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     public boolean updateTask(Task task, int userId) {
+        Task existing = getTaskByIdAndUser(task.getId(), userId);
+        String statusToSave = task.getStatus();
+        if (existing != null && "COMPLETED".equalsIgnoreCase(existing.getStatus())) {
+            statusToSave = "COMPLETED";
+        }
+
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
         values.put(TASK_TITLE, task.getTitle());
         values.put(TASK_DESC, task.getDescription());
         values.put(TASK_DUE_DATE, task.getDueDate());
         values.put(TASK_PRIORITY, task.getPriority());
-        values.put(TASK_STATUS, task.getStatus());
+        values.put(TASK_STATUS, statusToSave);
         values.put(TASK_SUBJECT_ID, task.getSubjectId());
 
         int rows = db.update(TABLE_TASKS, values,
@@ -585,13 +591,25 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     public boolean updateTask(Task task) {
+        String statusToSave = task.getStatus();
+        SQLiteDatabase readDb = this.getReadableDatabase();
+        Cursor cursor = readDb.query(TABLE_TASKS, new String[]{TASK_STATUS}, TASK_ID + " = ?", new String[]{String.valueOf(task.getId())}, null, null, null);
+        if (cursor != null && cursor.moveToFirst()) {
+            String existingStatus = cursor.getString(0);
+            if ("COMPLETED".equalsIgnoreCase(existingStatus)) {
+                statusToSave = "COMPLETED";
+            }
+            cursor.close();
+        }
+        readDb.close();
+
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
         values.put(TASK_TITLE, task.getTitle());
         values.put(TASK_DESC, task.getDescription());
         values.put(TASK_DUE_DATE, task.getDueDate());
         values.put(TASK_PRIORITY, task.getPriority());
-        values.put(TASK_STATUS, task.getStatus());
+        values.put(TASK_STATUS, statusToSave);
         values.put(TASK_SUBJECT_ID, task.getSubjectId());
         values.put(TASK_USER_ID, task.getUserId());
 

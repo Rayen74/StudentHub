@@ -54,14 +54,16 @@ public class SubjectsActivity extends AppCompatActivity {
         btnAddFirstSubject.setOnClickListener(v -> openAddSubject());
 
         // Persistent Bottom Navigation
-        bottomNavigationView.setSelectedItemId(R.id.nav_home);
+        bottomNavigationView.setSelectedItemId(R.id.nav_subjects);
         bottomNavigationView.setOnItemSelectedListener(item -> {
             int id = item.getItemId();
             if (id == R.id.nav_home) {
                 navigateToHome();
                 return true;
-            } else if (id == R.id.nav_users) {
-                Intent intent = new Intent(SubjectsActivity.this, UserListActivity.class);
+            } else if (id == R.id.nav_subjects) {
+                return true;
+            } else if (id == R.id.nav_tasks) {
+                Intent intent = new Intent(SubjectsActivity.this, TasksActivity.class);
                 intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                 startActivity(intent);
                 finish();

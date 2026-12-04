@@ -68,13 +68,23 @@ public class UserListActivity extends AppCompatActivity {
         });
 
         // Persistent Bottom Navigation
-        bottomNavigationView.setSelectedItemId(R.id.nav_users);
+        bottomNavigationView.setSelectedItemId(R.id.nav_home);
         bottomNavigationView.setOnItemSelectedListener(item -> {
             int id = item.getItemId();
             if (id == R.id.nav_home) {
                 navigateToHome();
                 return true;
-            } else if (id == R.id.nav_users) {
+            } else if (id == R.id.nav_subjects) {
+                Intent intent = new Intent(UserListActivity.this, SubjectsActivity.class);
+                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                startActivity(intent);
+                finish();
+                return true;
+            } else if (id == R.id.nav_tasks) {
+                Intent intent = new Intent(UserListActivity.this, TasksActivity.class);
+                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                startActivity(intent);
+                finish();
                 return true;
             } else if (id == R.id.nav_profile) {
                 Intent intent = new Intent(UserListActivity.this, ProfileActivity.class);

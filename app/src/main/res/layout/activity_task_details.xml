@@ -130,11 +130,15 @@
 
                     <TextView
                         android:id="@+id/tvDetailPriority"
-                        android:layout_width="match_parent"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="--"
-                        android:textSize="15sp"
-                        android:textColor="@color/text_primary"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/white"
+                        android:background="@drawable/bg_badge"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="6dp"
                         android:layout_marginBottom="16dp" />
 
                     <!-- Status -->
@@ -149,11 +153,15 @@
 
                     <TextView
                         android:id="@+id/tvDetailStatus"
-                        android:layout_width="match_parent"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="--"
-                        android:textSize="15sp"
-                        android:textColor="@color/text_primary"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/white"
+                        android:background="@drawable/bg_badge"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="6dp"
                         android:layout_marginBottom="16dp" />
 
                     <!-- Description -->

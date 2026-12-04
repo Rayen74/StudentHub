@@ -13,115 +13,128 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:padding="16dp"
-        android:gravity="center_vertical"
-        android:baselineAligned="false">
+        android:orientation="vertical"
+        android:padding="16dp">
 
-        <!-- Task Details -->
+        <!-- Row 1: Title on left, Action buttons on right -->
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical"
-            android:layout_marginEnd="8dp">
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="6dp">
 
             <TextView
                 android:id="@+id/tvTaskTitle"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_weight="1"
                 android:text="Titre de la tâche"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 android:textColor="@color/text_primary"
-                android:layout_marginBottom="2dp" />
+                android:layout_marginEnd="8dp" />
 
-            <TextView
-                android:id="@+id/tvTaskSubject"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Matière"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:textColor="@color/primary"
-                android:layout_marginBottom="2dp" />
-
+            <!-- Action Buttons: Eye, Pen, Trash -->
             <LinearLayout
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:layout_marginBottom="2dp">
+                android:gravity="center_vertical">
 
-                <TextView
-                    android:id="@+id/tvTaskDueDate"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Échéance: --"
-                    android:textSize="12sp"
-                    android:textColor="@color/text_secondary"
-                    android:layout_marginEnd="12dp" />
+                <!-- View / Eye Button -->
+                <ImageButton
+                    android:id="@+id/btnViewTask"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    app:srcCompat="@drawable/ic_eye"
+                    app:tint="@color/primary"
+                    android:contentDescription="@string/details"
+                    android:padding="6dp" />
 
-                <TextView
-                    android:id="@+id/tvTaskPriority"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Priorité"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:textColor="@color/secondary" />
+                <!-- Edit / Pen Button -->
+                <ImageButton
+                    android:id="@+id/btnEditTask"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    app:srcCompat="@drawable/ic_pen"
+                    app:tint="@color/secondary"
+                    android:contentDescription="@string/modifier"
+                    android:padding="6dp" />
+
+                <!-- Delete / Trash Button -->
+                <ImageButton
+                    android:id="@+id/btnDeleteTask"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    app:srcCompat="@drawable/ic_trash"
+                    app:tint="@color/error"
+                    android:contentDescription="@string/supprimer"
+                    android:padding="6dp" />
 
             </LinearLayout>
+
+        </LinearLayout>
+
+        <!-- Row 2: Associated subject name & code -->
+        <TextView
+            android:id="@+id/tvTaskSubject"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Matière"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:textColor="@color/primary"
+            android:layout_marginBottom="4dp" />
+
+        <!-- Row 3: Due date -->
+        <TextView
+            android:id="@+id/tvTaskDueDate"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Échéance: --"
+            android:textSize="12sp"
+            android:textColor="@color/text_secondary"
+            android:layout_marginBottom="8dp" />
+
+        <!-- Row 4: Priority badge & Status badge -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/tvTaskPriority"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Priorité"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:textColor="@color/white"
+                android:background="@drawable/bg_badge"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:layout_marginEnd="8dp" />
 
             <TextView
                 android:id="@+id/tvTaskStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Statut"
-                android:textSize="12sp"
-                android:textColor="@color/text_secondary" />
-
-        </LinearLayout>
-
-        <!-- Action Buttons: Eye, Pen, Trash -->
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
-
-            <!-- View / Eye Button -->
-            <ImageButton
-                android:id="@+id/btnViewTask"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                app:srcCompat="@drawable/ic_eye"
-                app:tint="@color/primary"
-                android:contentDescription="@string/details"
-                android:padding="8dp" />
-
-            <!-- Edit / Pen Button -->
-            <ImageButton
-                android:id="@+id/btnEditTask"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                app:srcCompat="@drawable/ic_pen"
-                app:tint="@color/secondary"
-                android:contentDescription="@string/modifier"
-                android:padding="8dp" />
-
-            <!-- Delete / Trash Button -->
-            <ImageButton
-                android:id="@+id/btnDeleteTask"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                app:srcCompat="@drawable/ic_trash"
-                app:tint="@color/error"
-                android:contentDescription="@string/supprimer"
-                android:padding="8dp" />
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:textColor="@color/white"
+                android:background="@drawable/bg_badge"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp"
+                android:maxLines="1"
+                android:ellipsize="end" />
 
         </LinearLayout>
 

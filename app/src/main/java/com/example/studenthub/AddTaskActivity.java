@@ -1,6 +1,7 @@
 package com.example.studenthub;
 
 import android.os.Bundle;
+import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
 import android.widget.ImageView;
@@ -11,6 +12,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,6 +25,7 @@ public class AddTaskActivity extends AppCompatActivity {
     private SessionManager sessionManager;
 
     private AutoCompleteTextView autoCompleteSubject, autoCompletePriority, autoCompleteStatus;
+    private TextInputLayout tilStatus;
     private TextInputEditText etTaskTitle, etTaskDueDate, etTaskDescription;
     private MaterialButton btnSaveTask;
     private TextView tvBarTitle;
@@ -47,6 +50,7 @@ public class AddTaskActivity extends AppCompatActivity {
         autoCompleteSubject = findViewById(R.id.autoCompleteSubject);
         autoCompletePriority = findViewById(R.id.autoCompletePriority);
         autoCompleteStatus = findViewById(R.id.autoCompleteStatus);
+        tilStatus = findViewById(R.id.tilStatus);
         etTaskTitle = findViewById(R.id.etTaskTitle);
         etTaskDueDate = findViewById(R.id.etTaskDueDate);
         etTaskDescription = findViewById(R.id.etTaskDescription);
@@ -63,8 +67,12 @@ public class AddTaskActivity extends AppCompatActivity {
                 isEditMode = true;
                 tvBarTitle.setText(getString(R.string.edit_task));
                 btnSaveTask.setText(getString(R.string.save_task_changes));
+                tilStatus.setVisibility(View.VISIBLE);
                 loadTaskData(taskId);
             }
+        } else {
+            // Task creation: automatically TODO, hide/disable status selection
+            tilStatus.setVisibility(View.GONE);
         }
 
         btnSaveTask.setOnClickListener(v -> saveTask());
@@ -80,10 +88,10 @@ public class AddTaskActivity extends AppCompatActivity {
         ArrayAdapter<String> priorityAdapter = new ArrayAdapter<>(this, android.R.layout.simple_dropdown_item_1line, priorities);
         autoCompletePriority.setAdapter(priorityAdapter);
         if (priorities.length > 0) {
-            autoCompletePriority.setText(priorities[0], false);
+            autoCompletePriority.setText(priorities[1], false);
         }
 
-        // Status options
+        // Status options (TODO, IN_PROGRESS, COMPLETED)
         String[] statuses = {
                 getString(R.string.status_todo),
                 getString(R.string.status_in_progress),
@@ -132,11 +140,25 @@ public class AddTaskActivity extends AppCompatActivity {
             etTaskDueDate.setText(task.getDueDate());
             etTaskDescription.setText(task.getDescription());
 
-            if (task.getPriority() != null) {
-                autoCompletePriority.setText(task.getPriority(), false);
+            String priorityKey = task.getPriority();
+            if (priorityKey != null && !priorityKey.trim().isEmpty()) {
+                autoCompletePriority.setText(TaskUtils.getDisplayPriority(priorityKey, this), false);
             }
-            if (task.getStatus() != null) {
-                autoCompleteStatus.setText(task.getStatus(), false);
+
+            String statusKey = task.getStatus();
+            if (statusKey != null && !statusKey.trim().isEmpty()) {
+                autoCompleteStatus.setText(TaskUtils.getDisplayStatus(statusKey, this), false);
+            }
+
+            // Permanently lock status if COMPLETED
+            if ("COMPLETED".equalsIgnoreCase(TaskUtils.getInternalStatus(statusKey, this))) {
+                autoCompleteStatus.setEnabled(false);
+                tilStatus.setEnabled(false);
+                autoCompleteStatus.setFocusable(false);
+            } else {
+                autoCompleteStatus.setEnabled(true);
+                tilStatus.setEnabled(true);
+                autoCompleteStatus.setFocusable(false);
             }
 
             selectedSubjectId = task.getSubjectId();
@@ -155,8 +177,8 @@ public class AddTaskActivity extends AppCompatActivity {
     private void saveTask() {
         String title = etTaskTitle.getText() != null ? etTaskTitle.getText().toString().trim() : "";
         String dueDate = etTaskDueDate.getText() != null ? etTaskDueDate.getText().toString().trim() : "";
-        String priority = autoCompletePriority.getText() != null ? autoCompletePriority.getText().toString().trim() : "";
-        String status = autoCompleteStatus.getText() != null ? autoCompleteStatus.getText().toString().trim() : "";
+        String priorityText = autoCompletePriority.getText() != null ? autoCompletePriority.getText().toString().trim() : "";
+        String statusText = autoCompleteStatus.getText() != null ? autoCompleteStatus.getText().toString().trim() : "";
         String description = etTaskDescription.getText() != null ? etTaskDescription.getText().toString().trim() : "";
 
         if (title.isEmpty()) {
@@ -171,6 +193,8 @@ public class AddTaskActivity extends AppCompatActivity {
         }
 
         int userId = sessionManager.getUserId();
+        String priority = TaskUtils.getInternalPriority(priorityText, this);
+        String status = !isEditMode ? "TODO" : TaskUtils.getInternalStatus(statusText, this);
 
         if (!isEditMode) {
             Task newTask = new Task(title, description, dueDate, priority, status, selectedSubjectId, userId);

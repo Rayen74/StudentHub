@@ -23,6 +23,8 @@
 
     <!-- Navigation -->
     <string name="nav_home">Accueil</string>
+    <string name="nav_subjects">Matières</string>
+    <string name="nav_tasks">Tâches</string>
     <string name="nav_users">Utilisateurs</string>
     <string name="nav_profile">Profil</string>
 

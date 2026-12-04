@@ -91,8 +91,14 @@ public class ProfileActivity extends AppCompatActivity {
             if (id == R.id.nav_home) {
                 navigateToHome();
                 return true;
-            } else if (id == R.id.nav_users) {
-                Intent intent = new Intent(ProfileActivity.this, UserListActivity.class);
+            } else if (id == R.id.nav_subjects) {
+                Intent intent = new Intent(ProfileActivity.this, SubjectsActivity.class);
+                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                startActivity(intent);
+                finish();
+                return true;
+            } else if (id == R.id.nav_tasks) {
+                Intent intent = new Intent(ProfileActivity.this, TasksActivity.class);
                 intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                 startActivity(intent);
                 finish();

@@ -60,7 +60,7 @@ public class TaskAdapter extends RecyclerView.Adapter<TaskAdapter.TaskViewHolder
 
         String priority = task.getPriority();
         if (priority != null && !priority.trim().isEmpty()) {
-            holder.tvTaskPriority.setText(holder.itemView.getContext().getString(R.string.task_priority) + ": " + priority);
+            TaskUtils.stylePriorityBadge(holder.tvTaskPriority, priority, holder.itemView.getContext());
             holder.tvTaskPriority.setVisibility(View.VISIBLE);
         } else {
             holder.tvTaskPriority.setVisibility(View.GONE);
@@ -68,7 +68,7 @@ public class TaskAdapter extends RecyclerView.Adapter<TaskAdapter.TaskViewHolder
 
         String status = task.getStatus();
         if (status != null && !status.trim().isEmpty()) {
-            holder.tvTaskStatus.setText(holder.itemView.getContext().getString(R.string.task_status) + ": " + status);
+            TaskUtils.styleStatusBadge(holder.tvTaskStatus, status, holder.itemView.getContext());
             holder.tvTaskStatus.setVisibility(View.VISIBLE);
         } else {
             holder.tvTaskStatus.setVisibility(View.GONE);

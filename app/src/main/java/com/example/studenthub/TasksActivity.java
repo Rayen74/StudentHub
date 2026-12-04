@@ -54,17 +54,19 @@ public class TasksActivity extends AppCompatActivity {
         btnAddFirstTask.setOnClickListener(v -> openAddTask());
 
         // Persistent Bottom Navigation
-        bottomNavigationView.setSelectedItemId(R.id.nav_home);
+        bottomNavigationView.setSelectedItemId(R.id.nav_tasks);
         bottomNavigationView.setOnItemSelectedListener(item -> {
             int id = item.getItemId();
             if (id == R.id.nav_home) {
                 navigateToHome();
                 return true;
-            } else if (id == R.id.nav_users) {
-                Intent intent = new Intent(TasksActivity.this, UserListActivity.class);
+            } else if (id == R.id.nav_subjects) {
+                Intent intent = new Intent(TasksActivity.this, SubjectsActivity.class);
                 intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                 startActivity(intent);
                 finish();
+                return true;
+            } else if (id == R.id.nav_tasks) {
                 return true;
             } else if (id == R.id.nav_profile) {
                 Intent intent = new Intent(TasksActivity.this, ProfileActivity.class);

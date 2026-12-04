@@ -2,6 +2,7 @@ package com.example.studenthub;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -99,16 +100,18 @@ public class TaskDetailsActivity extends AppCompatActivity {
 
             String priority = currentTask.getPriority();
             if (priority != null && !priority.trim().isEmpty()) {
-                tvDetailPriority.setText(priority);
+                TaskUtils.stylePriorityBadge(tvDetailPriority, priority, this);
+                tvDetailPriority.setVisibility(View.VISIBLE);
             } else {
-                tvDetailPriority.setText("--");
+                tvDetailPriority.setVisibility(View.GONE);
             }
 
             String status = currentTask.getStatus();
             if (status != null && !status.trim().isEmpty()) {
-                tvDetailStatus.setText(status);
+                TaskUtils.styleStatusBadge(tvDetailStatus, status, this);
+                tvDetailStatus.setVisibility(View.VISIBLE);
             } else {
-                tvDetailStatus.setText("--");
+                tvDetailStatus.setVisibility(View.GONE);
             }
 
             String desc = currentTask.getDescription();
