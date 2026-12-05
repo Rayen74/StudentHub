@@ -195,6 +195,10 @@
     <string name="stats_completed">Completed</string>
     <string name="stats_overdue">Overdue</string>
     <string name="filter_all">All</string>
+    <string name="filter_todo">To Do</string>
+    <string name="filter_in_progress">In Progress</string>
+    <string name="filter_completed">Completed</string>
+    <string name="filter_high_priority">High Priority</string>
     <string name="sort_due_date">Due Date</string>
     <string name="sort_priority">Priority</string>
     <string name="sort_title">Title</string>

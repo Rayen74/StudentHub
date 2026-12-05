@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/headerContainer"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@color/primary"
+    android:elevation="4dp"
+    android:paddingHorizontal="16dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp">
+
+    <!-- Row 1: Hamburger Menu, Logo, Title, and Action Controls -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <!-- Hamburger Menu Icon -->
+        <ImageView
+            android:id="@+id/btnMenu"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:src="@drawable/ic_menu"
+            android:contentDescription="@string/cd_drawer_open"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:padding="8dp"
+            android:layout_marginEnd="8dp" />
+
+        <!-- StudentHub Logo -->
+        <ImageView
+            android:id="@+id/ivHeaderLogo"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:src="@drawable/ic_studenthub_logo"
+            android:contentDescription="@string/app_name"
+            android:layout_marginEnd="8dp" />
+
+        <!-- Application Title -->
+        <TextView
+            android:id="@+id/tvHeaderTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/app_name"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:textColor="@color/white"
+            android:letterSpacing="0.03"
+            android:maxLines="1"
+            android:ellipsize="end" />
+
+        <!-- Language Toggle Button -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnToggleLang"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:text="@string/lang_fr"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            app:cornerRadius="18dp"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:textColor="@color/white"
+            app:strokeColor="@color/white"
+            android:paddingHorizontal="8dp"
+            android:layout_marginEnd="4dp" />
+
+        <!-- Theme Toggle Button -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnToggleTheme"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:text="@string/theme_light"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            app:cornerRadius="18dp"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:textColor="@color/white"
+            app:strokeColor="@color/white"
+            android:paddingHorizontal="8dp" />
+
+    </LinearLayout>
+
+</LinearLayout>

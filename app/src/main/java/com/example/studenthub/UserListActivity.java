@@ -5,14 +5,11 @@ import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
-import android.widget.ImageView;
 import android.widget.TextView;
 
-import androidx.activity.OnBackPressedCallback;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.textfield.TextInputEditText;
 
 import java.util.List;
@@ -36,23 +33,12 @@ public class UserListActivity extends BaseActivity {
         setContentView(R.layout.activity_user_list);
 
         databaseHelper = new DatabaseHelper(this);
-        ImageView ivBack = findViewById(R.id.ivBack);
         recyclerViewUsers = findViewById(R.id.recyclerViewUsers);
         tvUserCount = findViewById(R.id.tvUserCount);
         tvEmptyState = findViewById(R.id.tvEmptyState);
         etSearchEmail = findViewById(R.id.etSearchEmail);
-        BottomNavigationView bottomNavigationView = findViewById(R.id.bottomNavigationView);
 
         recyclerViewUsers.setLayoutManager(new LinearLayoutManager(this));
-
-        // Back navigation returns to Home
-        ivBack.setOnClickListener(v -> navigateToHome());
-        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
-            @Override
-            public void handleOnBackPressed() {
-                navigateToHome();
-            }
-        });
 
         loadUsers("");
 
@@ -67,35 +53,6 @@ public class UserListActivity extends BaseActivity {
 
             @Override
             public void afterTextChanged(Editable s) {}
-        });
-
-        // Persistent Bottom Navigation
-        bottomNavigationView.setSelectedItemId(R.id.nav_home);
-        bottomNavigationView.setOnItemSelectedListener(item -> {
-            int id = item.getItemId();
-            if (id == R.id.nav_home) {
-                navigateToHome();
-                return true;
-            } else if (id == R.id.nav_subjects) {
-                Intent intent = new Intent(UserListActivity.this, SubjectsActivity.class);
-                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                startActivity(intent);
-                finish();
-                return true;
-            } else if (id == R.id.nav_tasks) {
-                Intent intent = new Intent(UserListActivity.this, TasksActivity.class);
-                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                startActivity(intent);
-                finish();
-                return true;
-            } else if (id == R.id.nav_profile) {
-                Intent intent = new Intent(UserListActivity.this, ProfileActivity.class);
-                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                startActivity(intent);
-                finish();
-                return true;
-            }
-            return false;
         });
     }
 

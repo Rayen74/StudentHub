@@ -1,7 +1,6 @@
 package com.example.studenthub;
 
 import android.os.Bundle;
-import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -23,6 +22,11 @@ public class AddSubjectActivity extends BaseActivity {
     private boolean isEditMode = false;
 
     @Override
+    public boolean isFormOrDetailScreen() {
+        return true;
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
@@ -31,15 +35,12 @@ public class AddSubjectActivity extends BaseActivity {
 
         setContentView(R.layout.activity_add_subject);
 
-        ImageView ivBack = findViewById(R.id.ivBack);
         tvBarTitle = findViewById(R.id.tvBarTitle);
         etSubjectName = findViewById(R.id.etSubjectName);
         etSubjectCode = findViewById(R.id.etSubjectCode);
         etSubjectTeacher = findViewById(R.id.etSubjectTeacher);
         etSubjectDescription = findViewById(R.id.etSubjectDescription);
         btnSaveSubject = findViewById(R.id.btnSaveSubject);
-
-        ivBack.setOnClickListener(v -> finish());
 
         if (getIntent().hasExtra(EXTRA_SUBJECT_ID)) {
             subjectId = getIntent().getIntExtra(EXTRA_SUBJECT_ID, -1);
@@ -87,35 +88,25 @@ public class AddSubjectActivity extends BaseActivity {
         }
 
         int userId = sessionManager.getUserId();
+        boolean success;
 
-        if (!isEditMode) {
-            Subject newSubject = new Subject(name, code, teacher, description, userId);
-            long rowId = databaseHelper.insertSubject(newSubject);
-            if (rowId != -1) {
-                LottieFeedbackDialog.showSuccess(this,
-                        getString(R.string.subjects_title),
-                        getString(R.string.subject_added_successfully),
-                        this::finish);
-            } else {
-                LottieFeedbackDialog.showError(this,
-                        getString(R.string.subjects_title),
-                        getString(R.string.subject_save_error),
-                        null);
-            }
+        if (isEditMode) {
+            Subject subject = new Subject(subjectId, name, code, teacher, description, userId);
+            success = databaseHelper.updateSubject(subject, userId);
         } else {
-            Subject updatedSubject = new Subject(subjectId, name, code, teacher, description, userId);
-            boolean success = databaseHelper.updateSubject(updatedSubject, userId);
-            if (success) {
-                LottieFeedbackDialog.showSuccess(this,
-                        getString(R.string.subjects_title),
-                        getString(R.string.subject_updated_successfully),
-                        this::finish);
-            } else {
-                LottieFeedbackDialog.showError(this,
-                        getString(R.string.subjects_title),
-                        getString(R.string.subject_save_error),
-                        null);
-            }
+            Subject subject = new Subject(name, code, teacher, description, userId);
+            long id = databaseHelper.insertSubject(subject);
+            success = id != -1;
+        }
+
+        if (success) {
+            String msg = isEditMode ? getString(R.string.subject_updated_successfully) : getString(R.string.subject_added_successfully);
+            LottieFeedbackDialog.showSuccess(this,
+                    getString(R.string.subjects_title),
+                    msg,
+                    this::finish);
+        } else {
+            Toast.makeText(this, getString(R.string.subject_save_error), Toast.LENGTH_SHORT).show();
         }
     }
 }

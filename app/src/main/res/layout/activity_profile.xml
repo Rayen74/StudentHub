@@ -15,37 +15,24 @@
         android:orientation="vertical"
         android:background="@color/background">
 
-    <!-- Top App Bar with Hamburger Menu -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="64dp"
-        android:orientation="horizontal"
-        android:background="@color/primary"
-        android:gravity="center_vertical"
-        android:paddingHorizontal="16dp"
-        android:elevation="4dp">
+        <!-- Header Fragment Container -->
+        <androidx.fragment.app.FragmentContainerView
+            android:id="@+id/headerFragmentContainer"
+            android:name="com.example.studenthub.HeaderFragment"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
 
-        <ImageView
-            android:id="@+id/btnMenu"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:src="@drawable/ic_menu"
-            android:contentDescription="@string/cd_drawer_open"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:padding="8dp"
-            android:layout_marginEnd="12dp" />
-
+        <!-- Screen Title -->
         <TextView
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:text="@string/profile_page_title"
-            android:textSize="18sp"
+            android:textSize="20sp"
             android:textStyle="bold"
-            android:textColor="@color/white"
-            android:letterSpacing="0.03" />
-
-    </LinearLayout>
+            android:textColor="@color/text_primary"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="8dp" />
 
     <!-- Scrollable Content -->
     <ScrollView
@@ -295,16 +282,6 @@
 
         </LinearLayout>
     </ScrollView>
-
-    <!-- Persistent Bottom Navigation Bar -->
-    <com.google.android.material.bottomnavigation.BottomNavigationView
-        android:id="@+id/bottomNavigationView"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/card_background"
-        app:itemIconTint="@color/primary"
-        app:itemTextColor="@color/primary"
-        app:menu="@menu/bottom_nav_menu" />
 
     </LinearLayout>
 

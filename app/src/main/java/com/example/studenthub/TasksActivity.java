@@ -7,31 +7,20 @@ import android.text.TextWatcher;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
-import android.widget.TextView;
 
-import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AlertDialog;
-import androidx.core.view.GravityCompat;
-import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.navigation.NavigationView;
 import com.google.android.material.textfield.TextInputEditText;
 
-import java.text.ParseException;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.Date;
 import java.util.List;
-import java.util.Locale;
 
 public class TasksActivity extends BaseActivity {
 
@@ -41,7 +30,6 @@ public class TasksActivity extends BaseActivity {
     private LinearLayout layoutEmptyState;
     private TextInputEditText etSearchTasks;
     private Spinner spinnerFilter, spinnerSort;
-    private DrawerLayout drawerLayout;
 
     private List<Task> allTasks = new ArrayList<>();
     private List<Task> filteredTasks = new ArrayList<>();
@@ -60,83 +48,14 @@ public class TasksActivity extends BaseActivity {
 
         setContentView(R.layout.activity_tasks);
 
-        ImageView btnMenu = findViewById(R.id.btnMenu);
         recyclerViewTasks = findViewById(R.id.recyclerViewTasks);
         layoutEmptyState = findViewById(R.id.layoutEmptyState);
         MaterialButton btnAddTask = findViewById(R.id.btnAddTask);
-        MaterialButton btnAddFirstTask = findViewById(R.id.btnAddFirstTask);
         etSearchTasks = findViewById(R.id.etSearchTasks);
         spinnerFilter = findViewById(R.id.spinnerFilter);
         spinnerSort = findViewById(R.id.spinnerSort);
-        BottomNavigationView bottomNavigationView = findViewById(R.id.bottomNavigationView);
-
-        drawerLayout = findViewById(R.id.drawerLayout);
-        NavigationView navigationView = findViewById(R.id.navigationView);
 
         recyclerViewTasks.setLayoutManager(new LinearLayoutManager(this));
-
-        // Setup Drawer Header Info
-        View headerView = navigationView.getHeaderView(0);
-        if (headerView != null) {
-            TextView tvDrawerName = headerView.findViewById(R.id.tvDrawerName);
-            TextView tvDrawerEmail = headerView.findViewById(R.id.tvDrawerEmail);
-            String fullName = sessionManager.getPrenom() + " " + sessionManager.getNom();
-            tvDrawerName.setText(fullName.trim().isEmpty() ? "Student" : fullName);
-            tvDrawerEmail.setText(sessionManager.getEmail());
-        }
-
-        btnMenu.setOnClickListener(v -> {
-            if (drawerLayout.isOpen()) {
-                drawerLayout.closeDrawer(GravityCompat.START);
-            } else {
-                drawerLayout.openDrawer(GravityCompat.START);
-            }
-        });
-
-        navigationView.setCheckedItem(R.id.nav_drawer_tasks);
-        navigationView.setNavigationItemSelectedListener(item -> {
-            drawerLayout.closeDrawer(GravityCompat.START);
-            int id = item.getItemId();
-            if (id == R.id.nav_drawer_home) {
-                navigateToHome();
-                return true;
-            } else if (id == R.id.nav_drawer_subjects) {
-                Intent intent = new Intent(TasksActivity.this, SubjectsActivity.class);
-                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                startActivity(intent);
-                finish();
-                return true;
-            } else if (id == R.id.nav_drawer_tasks) {
-                return true;
-            } else if (id == R.id.nav_drawer_profile) {
-                Intent intent = new Intent(TasksActivity.this, ProfileActivity.class);
-                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                startActivity(intent);
-                finish();
-                return true;
-            } else if (id == R.id.nav_drawer_users) {
-                startActivity(new Intent(TasksActivity.this, UserListActivity.class));
-                return true;
-            } else if (id == R.id.nav_drawer_security) {
-                startActivity(new Intent(TasksActivity.this, SecurityActivity.class));
-                return true;
-            } else if (id == R.id.nav_drawer_logout) {
-                showLogoutConfirmationDialog();
-                return true;
-            }
-            return false;
-        });
-
-        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
-            @Override
-            public void handleOnBackPressed() {
-                if (drawerLayout.isOpen()) {
-                    drawerLayout.closeDrawer(GravityCompat.START);
-                } else {
-                    navigateToHome();
-                }
-            }
-        });
 
         setupSpinners();
 
@@ -155,88 +74,6 @@ public class TasksActivity extends BaseActivity {
         });
 
         btnAddTask.setOnClickListener(v -> openAddTask());
-        btnAddFirstTask.setOnClickListener(v -> openAddTask());
-
-        // Persistent Bottom Navigation
-        bottomNavigationView.setSelectedItemId(R.id.nav_tasks);
-        bottomNavigationView.setOnItemSelectedListener(item -> {
-            int id = item.getItemId();
-            if (id == R.id.nav_home) {
-                navigateToHome();
-                return true;
-            } else if (id == R.id.nav_subjects) {
-                Intent intent = new Intent(TasksActivity.this, SubjectsActivity.class);
-                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                startActivity(intent);
-                finish();
-                return true;
-            } else if (id == R.id.nav_tasks) {
-                return true;
-            } else if (id == R.id.nav_profile) {
-                Intent intent = new Intent(TasksActivity.this, ProfileActivity.class);
-                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                startActivity(intent);
-                finish();
-                return true;
-            }
-            return false;
-        });
-    }
-
-    private void setupSpinners() {
-        String[] filters = {
-                getString(R.string.filter_all),
-                getString(R.string.status_todo),
-                getString(R.string.status_in_progress),
-                getString(R.string.status_completed),
-                getString(R.string.priority_high),
-                getString(R.string.stats_overdue)
-        };
-        ArrayAdapter<String> filterAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, filters);
-        filterAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinnerFilter.setAdapter(filterAdapter);
-        spinnerFilter.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                switch (position) {
-                    case 1: currentFilter = "TODO"; break;
-                    case 2: currentFilter = "IN_PROGRESS"; break;
-                    case 3: currentFilter = "COMPLETED"; break;
-                    case 4: currentFilter = "HIGH"; break;
-                    case 5: currentFilter = "OVERDUE"; break;
-                    case 0:
-                    default: currentFilter = "ALL"; break;
-                }
-                filterAndSortTasks();
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {}
-        });
-
-        String[] sorts = {
-                getString(R.string.sort_due_date),
-                getString(R.string.sort_priority),
-                getString(R.string.sort_title)
-        };
-        ArrayAdapter<String> sortAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, sorts);
-        sortAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinnerSort.setAdapter(sortAdapter);
-        spinnerSort.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                switch (position) {
-                    case 1: currentSort = "PRIORITY"; break;
-                    case 2: currentSort = "TITLE"; break;
-                    case 0:
-                    default: currentSort = "DUE_DATE"; break;
-                }
-                filterAndSortTasks();
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {}
-        });
     }
 
     @Override
@@ -251,62 +88,110 @@ public class TasksActivity extends BaseActivity {
         filterAndSortTasks();
     }
 
-    private void filterAndSortTasks() {
-        int userId = sessionManager.getUserId();
-        filteredTasks = new ArrayList<>();
-        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
+    private void setupSpinners() {
+        // Filter options: All, To Do, In Progress, Completed, High Priority
+        String[] filterOptions = {
+                getString(R.string.filter_all),
+                getString(R.string.filter_todo),
+                getString(R.string.filter_in_progress),
+                getString(R.string.filter_completed),
+                getString(R.string.filter_high_priority)
+        };
+        ArrayAdapter<String> filterAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, filterOptions);
+        filterAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinnerFilter.setAdapter(filterAdapter);
 
-        for (Task task : allTasks) {
-            // Search query match
-            boolean matchesSearch = searchQuery.isEmpty() ||
-                    task.getTitle().toLowerCase(Locale.getDefault()).contains(searchQuery.toLowerCase(Locale.getDefault())) ||
-                    (task.getDescription() != null && task.getDescription().toLowerCase(Locale.getDefault()).contains(searchQuery.toLowerCase(Locale.getDefault())));
-
-            if (!matchesSearch) continue;
-
-            // Filter match
-            boolean matchesFilter = true;
-            String internalStatus = TaskUtils.getInternalStatus(task.getStatus(), this);
-            String internalPriority = TaskUtils.getInternalPriority(task.getPriority(), this);
-
-            if ("TODO".equals(currentFilter)) {
-                matchesFilter = "TODO".equals(internalStatus);
-            } else if ("IN_PROGRESS".equals(currentFilter)) {
-                matchesFilter = "IN_PROGRESS".equals(internalStatus);
-            } else if ("COMPLETED".equals(currentFilter)) {
-                matchesFilter = "COMPLETED".equals(internalStatus);
-            } else if ("HIGH".equals(currentFilter)) {
-                matchesFilter = "HIGH".equals(internalPriority);
-            } else if ("OVERDUE".equals(currentFilter)) {
-                boolean isOverdue = task.getDueDate() != null && !task.getDueDate().isEmpty() &&
-                        task.getDueDate().compareTo(today) < 0 && !"COMPLETED".equals(internalStatus);
-                matchesFilter = isOverdue;
-            }
-
-            if (matchesFilter) {
-                filteredTasks.add(task);
-            }
-        }
-
-        // Sorting
-        Collections.sort(filteredTasks, new Comparator<Task>() {
+        spinnerFilter.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
-            public int compare(Task t1, Task t2) {
-                if ("PRIORITY".equals(currentSort)) {
-                    int p1 = getPriorityWeight(t1.getPriority());
-                    int p2 = getPriorityWeight(t2.getPriority());
-                    return Integer.compare(p2, p1); // High priority first
-                } else if ("TITLE".equals(currentSort)) {
-                    return t1.getTitle().compareToIgnoreCase(t2.getTitle());
-                } else {
-                    // Due Date
-                    String d1 = t1.getDueDate() != null ? t1.getDueDate() : "9999-12-31";
-                    String d2 = t2.getDueDate() != null ? t2.getDueDate() : "9999-12-31";
-                    return d1.compareTo(d2);
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                switch (position) {
+                    case 0: currentFilter = "ALL"; break;
+                    case 1: currentFilter = "TODO"; break;
+                    case 2: currentFilter = "IN_PROGRESS"; break;
+                    case 3: currentFilter = "COMPLETED"; break;
+                    case 4: currentFilter = "HIGH_PRIORITY"; break;
                 }
+                filterAndSortTasks();
             }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
         });
 
+        // Sort options: Due Date, Priority, Title
+        String[] sortOptions = {
+                getString(R.string.sort_due_date),
+                getString(R.string.sort_priority),
+                getString(R.string.sort_title)
+        };
+        ArrayAdapter<String> sortAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, sortOptions);
+        sortAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinnerSort.setAdapter(sortAdapter);
+
+        spinnerSort.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                switch (position) {
+                    case 0: currentSort = "DUE_DATE"; break;
+                    case 1: currentSort = "PRIORITY"; break;
+                    case 2: currentSort = "TITLE"; break;
+                }
+                filterAndSortTasks();
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
+        });
+    }
+
+    private void filterAndSortTasks() {
+        filteredTasks.clear();
+
+        for (Task task : allTasks) {
+            // Apply search query
+            if (!searchQuery.isEmpty()) {
+                boolean matchesTitle = task.getTitle() != null && task.getTitle().toLowerCase().contains(searchQuery.toLowerCase());
+                boolean matchesDesc = task.getDescription() != null && task.getDescription().toLowerCase().contains(searchQuery.toLowerCase());
+                if (!matchesTitle && !matchesDesc) {
+                    continue;
+                }
+            }
+
+            // Apply status/priority filter
+            if ("TODO".equals(currentFilter)) {
+                if (!"TODO".equals(task.getStatus())) continue;
+            } else if ("IN_PROGRESS".equals(currentFilter)) {
+                if (!"IN_PROGRESS".equals(task.getStatus())) continue;
+            } else if ("COMPLETED".equals(currentFilter)) {
+                if (!"COMPLETED".equals(task.getStatus())) continue;
+            } else if ("HIGH_PRIORITY".equals(currentFilter)) {
+                if (!"HIGH".equals(task.getPriority())) continue;
+            }
+
+            filteredTasks.add(task);
+        }
+
+        // Apply sorting
+        Comparator<Task> comparator;
+        if ("PRIORITY".equals(currentSort)) {
+            comparator = (t1, t2) -> getPriorityWeight(t2.getPriority()) - getPriorityWeight(t1.getPriority());
+        } else if ("TITLE".equals(currentSort)) {
+            comparator = (t1, t2) -> {
+                String title1 = t1.getTitle() != null ? t1.getTitle() : "";
+                String title2 = t2.getTitle() != null ? t2.getTitle() : "";
+                return title1.compareToIgnoreCase(title2);
+            };
+        } else {
+            // DUE_DATE (default)
+            comparator = (t1, t2) -> {
+                String d1 = t1.getDueDate() != null ? t1.getDueDate() : "";
+                String d2 = t2.getDueDate() != null ? t2.getDueDate() : "";
+                return d1.compareTo(d2);
+            };
+        }
+        Collections.sort(filteredTasks, comparator);
+
+        int userId = sessionManager.getUserId();
         taskAdapter = new TaskAdapter(filteredTasks, new TaskAdapter.OnTaskActionListener() {
             @Override
             public void onView(Task task) {
@@ -340,10 +225,13 @@ public class TasksActivity extends BaseActivity {
     }
 
     private int getPriorityWeight(String priority) {
-        String internal = TaskUtils.getInternalPriority(priority, this);
-        if ("HIGH".equals(internal)) return 3;
-        if ("MEDIUM".equals(internal)) return 2;
-        return 1;
+        if (priority == null) return 0;
+        switch (priority) {
+            case "HIGH": return 3;
+            case "MEDIUM": return 2;
+            case "LOW": return 1;
+            default: return 0;
+        }
     }
 
     private void showDeleteConfirmationDialog(Task task) {
@@ -368,7 +256,7 @@ public class TasksActivity extends BaseActivity {
                     getString(R.string.tasks_title),
                     getString(R.string.task_delete_error),
                     null);
-        }
+                }
     }
 
     private void openAddTask() {
@@ -381,20 +269,5 @@ public class TasksActivity extends BaseActivity {
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         startActivity(intent);
         finish();
-    }
-
-    private void showLogoutConfirmationDialog() {
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.logout_confirm_title)
-                .setMessage(R.string.logout_confirm_message)
-                .setPositiveButton(R.string.logout_button, (dialog, which) -> {
-                    sessionManager.logoutUser();
-                    Intent intent = new Intent(TasksActivity.this, LoginActivity.class);
-                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                    startActivity(intent);
-                    finish();
-                })
-                .setNegativeButton(R.string.cancel, (dialog, which) -> dialog.dismiss())
-                .show();
     }
 }
