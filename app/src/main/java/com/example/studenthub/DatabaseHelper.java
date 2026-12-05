@@ -3,6 +3,7 @@ package com.example.studenthub;
 import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
+import android.database.sqlite.SQLiteConstraintException;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
@@ -199,15 +200,29 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         String passwordHash = BCrypt.withDefaults().hashToString(12, plainPassword.toCharArray());
 
         SQLiteDatabase db = this.getWritableDatabase();
-        ContentValues values = new ContentValues();
-        values.put(COLUMN_NOM, nom);
-        values.put(COLUMN_PRENOM, prenom);
-        values.put(COLUMN_EMAIL, email);
-        values.put(COLUMN_PASSWORD_HASH, passwordHash);
+        db.beginTransaction();
+        try {
+            ContentValues values = new ContentValues();
+            values.put(COLUMN_NOM, nom);
+            values.put(COLUMN_PRENOM, prenom);
+            values.put(COLUMN_EMAIL, email);
+            values.put(COLUMN_PASSWORD_HASH, passwordHash);
 
-        long result = db.insert(TABLE_USERS, null, values);
-        db.close();
-        return result != -1;
+            long result = db.insert(TABLE_USERS, null, values);
+            if (result != -1) {
+                db.setTransactionSuccessful();
+                return true;
+            }
+            return false;
+        } catch (SQLiteConstraintException e) {
+            return false;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        } finally {
+            db.endTransaction();
+            db.close();
+        }
     }
 
     public boolean checkEmailExists(String email) {
@@ -310,17 +325,20 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     public boolean updateUserProfile(int userId, String nom, String prenom) {
         SQLiteDatabase db = this.getWritableDatabase();
+        db.beginTransaction();
         try {
             ContentValues values = new ContentValues();
             values.put(COLUMN_NOM, nom);
             values.put(COLUMN_PRENOM, prenom);
 
             int rows = db.update(TABLE_USERS, values, COLUMN_ID + " = ?", new String[]{String.valueOf(userId)});
+            db.setTransactionSuccessful();
             return rows > 0;
         } catch (Exception e) {
             e.printStackTrace();
             return false;
         } finally {
+            db.endTransaction();
             db.close();
         }
     }
@@ -328,12 +346,21 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public boolean updateUserPassword(int userId, String newPlainPassword) {
         String newHash = BCrypt.withDefaults().hashToString(12, newPlainPassword.toCharArray());
         SQLiteDatabase db = this.getWritableDatabase();
-        ContentValues values = new ContentValues();
-        values.put(COLUMN_PASSWORD_HASH, newHash);
+        db.beginTransaction();
+        try {
+            ContentValues values = new ContentValues();
+            values.put(COLUMN_PASSWORD_HASH, newHash);
 
-        int rows = db.update(TABLE_USERS, values, COLUMN_ID + " = ?", new String[]{String.valueOf(userId)});
-        db.close();
-        return rows > 0;
+            int rows = db.update(TABLE_USERS, values, COLUMN_ID + " = ?", new String[]{String.valueOf(userId)});
+            db.setTransactionSuccessful();
+            return rows > 0;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        } finally {
+            db.endTransaction();
+            db.close();
+        }
     }
 
     public List<User> getAllUsers() {
@@ -465,16 +492,30 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     public boolean deleteSubject(int subjectId, int userId) {
         SQLiteDatabase db = this.getWritableDatabase();
-        int rows = db.delete(TABLE_SUBJECTS,
-                SUB_ID + " = ? AND " + SUB_USER_ID + " = ?",
-                new String[]{String.valueOf(subjectId), String.valueOf(userId)});
-        db.close();
-        return rows > 0;
+        db.beginTransaction();
+        try {
+            int rows = db.delete(TABLE_SUBJECTS,
+                    SUB_ID + " = ? AND " + SUB_USER_ID + " = ?",
+                    new String[]{String.valueOf(subjectId), String.valueOf(userId)});
+            db.setTransactionSuccessful();
+            return rows > 0;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        } finally {
+            db.endTransaction();
+            db.close();
+        }
     }
 
     // --- Task CRUD methods with completed_at tracking ---
 
     public long insertTask(Task task) {
+        Subject subject = getSubjectByIdAndUser(task.getSubjectId(), task.getUserId());
+        if (subject == null) {
+            return -1;
+        }
+
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
         values.put(TASK_TITLE, task.getTitle());
@@ -583,6 +624,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     public boolean updateTask(Task task, int userId) {
+        Subject subject = getSubjectByIdAndUser(task.getSubjectId(), userId);
+        if (subject == null) {
+            return false;
+        }
+
         Task existing = getTaskByIdAndUser(task.getId(), userId);
         String statusToSave = task.getStatus();
         String completedAtToSave = null;
@@ -605,24 +651,33 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         }
 
         SQLiteDatabase db = this.getWritableDatabase();
-        ContentValues values = new ContentValues();
-        values.put(TASK_TITLE, task.getTitle());
-        values.put(TASK_DESC, task.getDescription());
-        values.put(TASK_DUE_DATE, task.getDueDate());
-        values.put(TASK_PRIORITY, task.getPriority());
-        values.put(TASK_STATUS, statusToSave);
-        if (completedAtToSave != null) {
-            values.put(TASK_COMPLETED_AT, completedAtToSave);
-        } else {
-            values.putNull(TASK_COMPLETED_AT);
-        }
-        values.put(TASK_SUBJECT_ID, task.getSubjectId());
+        db.beginTransaction();
+        try {
+            ContentValues values = new ContentValues();
+            values.put(TASK_TITLE, task.getTitle());
+            values.put(TASK_DESC, task.getDescription());
+            values.put(TASK_DUE_DATE, task.getDueDate());
+            values.put(TASK_PRIORITY, task.getPriority());
+            values.put(TASK_STATUS, statusToSave);
+            if (completedAtToSave != null) {
+                values.put(TASK_COMPLETED_AT, completedAtToSave);
+            } else {
+                values.putNull(TASK_COMPLETED_AT);
+            }
+            values.put(TASK_SUBJECT_ID, task.getSubjectId());
 
-        int rows = db.update(TABLE_TASKS, values,
-                TASK_ID + " = ? AND " + TASK_USER_ID + " = ?",
-                new String[]{String.valueOf(task.getId()), String.valueOf(userId)});
-        db.close();
-        return rows > 0;
+            int rows = db.update(TABLE_TASKS, values,
+                    TASK_ID + " = ? AND " + TASK_USER_ID + " = ?",
+                    new String[]{String.valueOf(task.getId()), String.valueOf(userId)});
+            db.setTransactionSuccessful();
+            return rows > 0;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        } finally {
+            db.endTransaction();
+            db.close();
+        }
     }
 
     public boolean updateTask(Task task) {

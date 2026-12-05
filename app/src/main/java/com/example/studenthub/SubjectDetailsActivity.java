@@ -31,10 +31,19 @@ public class SubjectDetailsActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_subject_details);
 
         databaseHelper = new DatabaseHelper(this);
         sessionManager = new SessionManager(this);
+
+        if (!sessionManager.isLoggedIn()) {
+            Intent intent = new Intent(SubjectDetailsActivity.this, LoginActivity.class);
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+            finish();
+            return;
+        }
+
+        setContentView(R.layout.activity_subject_details);
 
         ImageView ivBack = findViewById(R.id.ivBack);
         tvDetailName = findViewById(R.id.tvDetailName);
@@ -43,10 +52,10 @@ public class SubjectDetailsActivity extends AppCompatActivity {
         tvDetailDescription = findViewById(R.id.tvDetailDescription);
         tvTaskSummary = findViewById(R.id.tvTaskSummary);
         recyclerViewSubjectTasks = findViewById(R.id.recyclerViewSubjectTasks);
-        recyclerViewSubjectTasks.setLayoutManager(new LinearLayoutManager(this));
-
         MaterialButton btnEditSubject = findViewById(R.id.btnEditSubject);
         MaterialButton btnDeleteSubject = findViewById(R.id.btnDeleteSubject);
+
+        recyclerViewSubjectTasks.setLayoutManager(new LinearLayoutManager(this));
 
         if (getIntent().hasExtra(EXTRA_SUBJECT_ID)) {
             subjectId = getIntent().getIntExtra(EXTRA_SUBJECT_ID, -1);
@@ -105,18 +114,19 @@ public class SubjectDetailsActivity extends AppCompatActivity {
                 tvDetailDescription.setText(getString(R.string.description_not_available));
             }
 
-            List<Task> tasks = databaseHelper.getTasksBySubject(subjectId, userId);
-            int completedCount = 0;
-            for (Task t : tasks) {
-                if ("COMPLETED".equalsIgnoreCase(TaskUtils.getInternalStatus(t.getStatus(), this))) {
-                    completedCount++;
+            // Load associated tasks
+            List<Task> subjectTasks = databaseHelper.getTasksBySubject(subjectId, userId);
+            int totalTasks = subjectTasks.size();
+            int completedTasks = 0;
+            for (Task t : subjectTasks) {
+                if ("COMPLETED".equalsIgnoreCase(t.getStatus())) {
+                    completedTasks++;
                 }
             }
-            int remainingCount = tasks.size() - completedCount;
+            int remainingTasks = totalTasks - completedTasks;
+            tvTaskSummary.setText("Tasks: " + totalTasks + " total | " + completedTasks + " completed | " + remainingTasks + " remaining");
 
-            tvTaskSummary.setText(getString(R.string.subject_tasks_summary, tasks.size(), completedCount, remainingCount));
-
-            TaskAdapter adapter = new TaskAdapter(tasks, new TaskAdapter.OnTaskActionListener() {
+            TaskAdapter adapter = new TaskAdapter(subjectTasks, new TaskAdapter.OnTaskActionListener() {
                 @Override
                 public void onView(Task task) {
                     Intent intent = new Intent(SubjectDetailsActivity.this, TaskDetailsActivity.class);
@@ -137,7 +147,6 @@ public class SubjectDetailsActivity extends AppCompatActivity {
                     loadSubjectDetails();
                 }
             }, databaseHelper, userId);
-
             recyclerViewSubjectTasks.setAdapter(adapter);
 
         } else {
@@ -149,9 +158,11 @@ public class SubjectDetailsActivity extends AppCompatActivity {
     private void showDeleteConfirmationDialog() {
         int userId = sessionManager.getUserId();
         int taskCount = databaseHelper.getTaskCountForSubject(subjectId, userId);
-        String message = taskCount > 0 ?
-                getString(R.string.delete_subject_with_tasks_confirmation, taskCount) :
-                getString(R.string.delete_subject_confirmation);
+
+        String message = getString(R.string.delete_subject_confirmation);
+        if (taskCount > 0) {
+            message = "This subject has " + taskCount + " associated task(s) that will also be permanently deleted. " + message;
+        }
 
         new AlertDialog.Builder(this)
                 .setTitle(R.string.delete_subject_title)

@@ -55,10 +55,19 @@ public class TasksActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_tasks);
 
         databaseHelper = new DatabaseHelper(this);
         sessionManager = new SessionManager(this);
+
+        if (!sessionManager.isLoggedIn()) {
+            Intent intent = new Intent(TasksActivity.this, LoginActivity.class);
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+            finish();
+            return;
+        }
+
+        setContentView(R.layout.activity_tasks);
 
         ImageView btnMenu = findViewById(R.id.btnMenu);
         recyclerViewTasks = findViewById(R.id.recyclerViewTasks);
@@ -242,6 +251,13 @@ public class TasksActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (!sessionManager.isLoggedIn()) {
+            Intent intent = new Intent(TasksActivity.this, LoginActivity.class);
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+            finish();
+            return;
+        }
         loadTasks();
     }
 

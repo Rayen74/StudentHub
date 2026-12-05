@@ -43,6 +43,14 @@ public class ProfileActivity extends AppCompatActivity {
         sessionManager = new SessionManager(this);
         databaseHelper = new DatabaseHelper(this);
 
+        if (!sessionManager.isLoggedIn()) {
+            Intent intent = new Intent(ProfileActivity.this, LoginActivity.class);
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+            finish();
+            return;
+        }
+
         setContentView(R.layout.activity_profile);
 
         ImageView btnMenu = findViewById(R.id.btnMenu);

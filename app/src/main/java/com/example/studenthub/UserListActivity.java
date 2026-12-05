@@ -21,6 +21,7 @@ import java.util.List;
 public class UserListActivity extends AppCompatActivity {
 
     private DatabaseHelper databaseHelper;
+    private SessionManager sessionManager;
     private RecyclerView recyclerViewUsers;
     private TextView tvUserCount, tvEmptyState;
     private TextInputEditText etSearchEmail;
@@ -30,6 +31,15 @@ public class UserListActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        sessionManager = new SessionManager(this);
+        if (!sessionManager.isLoggedIn()) {
+            Intent intent = new Intent(UserListActivity.this, LoginActivity.class);
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+            finish();
+            return;
+        }
 
         setContentView(R.layout.activity_user_list);
 

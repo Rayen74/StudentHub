@@ -1,5 +1,6 @@
 package com.example.studenthub;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -27,10 +28,19 @@ public class AddSubjectActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_add_subject);
 
         databaseHelper = new DatabaseHelper(this);
         sessionManager = new SessionManager(this);
+
+        if (!sessionManager.isLoggedIn()) {
+            Intent intent = new Intent(AddSubjectActivity.this, LoginActivity.class);
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+            finish();
+            return;
+        }
+
+        setContentView(R.layout.activity_add_subject);
 
         ImageView ivBack = findViewById(R.id.ivBack);
         tvBarTitle = findViewById(R.id.tvBarTitle);
