@@ -10,7 +10,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.os.LocaleListCompat;
 import androidx.core.view.GravityCompat;
@@ -31,7 +30,7 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class HomeActivity extends AppCompatActivity {
+public class HomeActivity extends BaseActivity {
 
     private SessionManager sessionManager;
     private DatabaseHelper databaseHelper;
@@ -55,12 +54,6 @@ public class HomeActivity extends AppCompatActivity {
 
         sessionManager = new SessionManager(this);
         databaseHelper = new DatabaseHelper(this);
-
-        if (!sessionManager.isLoggedIn()) {
-            startActivity(new Intent(HomeActivity.this, LoginActivity.class));
-            finish();
-            return;
-        }
 
         setContentView(R.layout.activity_home);
 

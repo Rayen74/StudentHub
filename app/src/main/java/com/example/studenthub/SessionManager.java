@@ -3,6 +3,10 @@ package com.example.studenthub;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+/**
+ * SessionManager handles user session state persistence, dark mode preference,
+ * app language settings, and background inactivity timeout tracking.
+ */
 public class SessionManager {
     private static final String PREF_NAME = "StudentHubPrefs";
     private static final String KEY_IS_LOGGED_IN = "IsLoggedIn";
@@ -12,6 +16,10 @@ public class SessionManager {
     private static final String KEY_EMAIL = "UserEmail";
     private static final String KEY_DARK_MODE = "DarkMode";
     private static final String KEY_LANGUAGE = "Language";
+    private static final String KEY_LAST_ACTIVE_TIME = "LastActiveTime";
+
+    // 3 minutes inactivity timeout in milliseconds (3 * 60 * 1000)
+    private static final long INACTIVITY_TIMEOUT_MS = 3 * 60 * 1000L;
 
     private final SharedPreferences pref;
     private final SharedPreferences.Editor editor;
@@ -27,6 +35,7 @@ public class SessionManager {
         editor.putString(KEY_NOM, nom);
         editor.putString(KEY_PRENOM, prenom);
         editor.putString(KEY_EMAIL, email);
+        editor.putLong(KEY_LAST_ACTIVE_TIME, System.currentTimeMillis());
         editor.apply();
     }
 
@@ -72,6 +81,27 @@ public class SessionManager {
 
     public String getLanguage() {
         return pref.getString(KEY_LANGUAGE, "fr");
+    }
+
+    /**
+     * Updates the timestamp when the app goes into the background or user is active.
+     */
+    public void updateLastActiveTime() {
+        editor.putLong(KEY_LAST_ACTIVE_TIME, System.currentTimeMillis());
+        editor.apply();
+    }
+
+    /**
+     * Checks if the session has expired due to 3 minutes of background inactivity.
+     * @return true if inactive for more than 3 minutes, false otherwise.
+     */
+    public boolean isSessionExpired() {
+        long lastActive = pref.getLong(KEY_LAST_ACTIVE_TIME, 0);
+        if (lastActive == 0) {
+            return false;
+        }
+        long elapsedTime = System.currentTimeMillis() - lastActive;
+        return elapsedTime > INACTIVITY_TIMEOUT_MS;
     }
 
     public void logoutUser() {

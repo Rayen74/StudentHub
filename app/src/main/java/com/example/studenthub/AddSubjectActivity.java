@@ -1,17 +1,14 @@
 package com.example.studenthub;
 
-import android.content.Intent;
 import android.os.Bundle;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
-
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 
-public class AddSubjectActivity extends AppCompatActivity {
+public class AddSubjectActivity extends BaseActivity {
 
     public static final String EXTRA_SUBJECT_ID = "extra_subject_id";
 
@@ -31,14 +28,6 @@ public class AddSubjectActivity extends AppCompatActivity {
 
         databaseHelper = new DatabaseHelper(this);
         sessionManager = new SessionManager(this);
-
-        if (!sessionManager.isLoggedIn()) {
-            Intent intent = new Intent(AddSubjectActivity.this, LoginActivity.class);
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
-            finish();
-            return;
-        }
 
         setContentView(R.layout.activity_add_subject);
 

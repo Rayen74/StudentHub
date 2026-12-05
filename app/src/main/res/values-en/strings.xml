@@ -232,4 +232,5 @@
     <string name="greeting_evening">Good evening, %1$s</string>
     <string name="cd_drawer_open">Open navigation drawer</string>
     <string name="cd_drawer_close">Close navigation drawer</string>
+    <string name="session_expired_message">Session expired. Please sign in again.</string>
 </resources>

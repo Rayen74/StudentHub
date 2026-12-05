@@ -8,7 +8,6 @@ import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -16,7 +15,7 @@ import com.google.android.material.button.MaterialButton;
 
 import java.util.List;
 
-public class SubjectDetailsActivity extends AppCompatActivity {
+public class SubjectDetailsActivity extends BaseActivity {
 
     public static final String EXTRA_SUBJECT_ID = "extra_subject_id";
 
@@ -34,14 +33,6 @@ public class SubjectDetailsActivity extends AppCompatActivity {
 
         databaseHelper = new DatabaseHelper(this);
         sessionManager = new SessionManager(this);
-
-        if (!sessionManager.isLoggedIn()) {
-            Intent intent = new Intent(SubjectDetailsActivity.this, LoginActivity.class);
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
-            finish();
-            return;
-        }
 
         setContentView(R.layout.activity_subject_details);
 

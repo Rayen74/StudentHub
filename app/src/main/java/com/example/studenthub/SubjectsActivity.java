@@ -9,7 +9,6 @@ import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -21,7 +20,7 @@ import com.google.android.material.navigation.NavigationView;
 
 import java.util.List;
 
-public class SubjectsActivity extends AppCompatActivity {
+public class SubjectsActivity extends BaseActivity {
 
     private DatabaseHelper databaseHelper;
     private SessionManager sessionManager;
@@ -36,14 +35,6 @@ public class SubjectsActivity extends AppCompatActivity {
 
         databaseHelper = new DatabaseHelper(this);
         sessionManager = new SessionManager(this);
-
-        if (!sessionManager.isLoggedIn()) {
-            Intent intent = new Intent(SubjectsActivity.this, LoginActivity.class);
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
-            finish();
-            return;
-        }
 
         setContentView(R.layout.activity_subjects);
 
@@ -154,13 +145,6 @@ public class SubjectsActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (!sessionManager.isLoggedIn()) {
-            Intent intent = new Intent(SubjectsActivity.this, LoginActivity.class);
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
-            finish();
-            return;
-        }
         loadSubjects();
     }
 

@@ -8,7 +8,6 @@ import android.widget.ImageView;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
-import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.button.MaterialButton;
@@ -17,7 +16,7 @@ import com.google.android.material.textfield.TextInputEditText;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class SecurityActivity extends AppCompatActivity {
+public class SecurityActivity extends BaseActivity {
 
     private SessionManager sessionManager;
     private DatabaseHelper databaseHelper;
@@ -34,14 +33,6 @@ public class SecurityActivity extends AppCompatActivity {
 
         sessionManager = new SessionManager(this);
         databaseHelper = new DatabaseHelper(this);
-
-        if (!sessionManager.isLoggedIn()) {
-            Intent intent = new Intent(SecurityActivity.this, LoginActivity.class);
-            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
-            finish();
-            return;
-        }
 
         setContentView(R.layout.activity_security);
 
