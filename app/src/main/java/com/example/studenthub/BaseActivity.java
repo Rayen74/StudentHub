@@ -80,9 +80,6 @@ public abstract class BaseActivity extends AppCompatActivity {
                 } else if (id == R.id.nav_drawer_profile) {
                     navigateTo(ProfileActivity.class);
                     return true;
-                } else if (id == R.id.nav_drawer_users) {
-                    navigateTo(UserListActivity.class);
-                    return true;
                 } else if (id == R.id.nav_drawer_security) {
                     navigateTo(SecurityActivity.class);
                     return true;
@@ -140,13 +137,14 @@ public abstract class BaseActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
 
-        // 1. Check if user is logged in
-        if (!sessionManager.isLoggedIn()) {
+        // 1. Check if user has a valid authenticated session
+        if (!sessionManager.hasValidSession()) {
+            sessionManager.logoutUser();
             redirectToLogin();
             return;
         }
 
-        // 2. Check if session expired due to 3 minutes of background inactivity
+        // 2. Check if session expired due to background inactivity
         if (sessionManager.isSessionExpired()) {
             sessionManager.logoutUser();
             Toast.makeText(this, getString(R.string.session_expired_message), Toast.LENGTH_LONG).show();
@@ -161,7 +159,7 @@ public abstract class BaseActivity extends AppCompatActivity {
     protected void onStop() {
         super.onStop();
         // Record timestamp when app moves to background
-        if (sessionManager.isLoggedIn()) {
+        if (sessionManager.hasValidSession()) {
             sessionManager.updateLastActiveTime();
         }
     }

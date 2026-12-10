@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -86,7 +87,7 @@ public class ProfileActivity extends BaseActivity {
                 int userId = sessionManager.getUserId();
                 user = databaseHelper.getUserById(userId);
             } catch (Exception e) {
-                e.printStackTrace();
+                Log.e("ProfileActivity", "Error loading profile data", e);
             }
 
             if (user == null) {
@@ -166,7 +167,7 @@ public class ProfileActivity extends BaseActivity {
             try {
                 success = databaseHelper.updateUserProfile(userId, newNom, newPrenom);
             } catch (Exception e) {
-                e.printStackTrace();
+                Log.e("ProfileActivity", "Error updating profile", e);
             }
 
             final boolean finalSuccess = success;

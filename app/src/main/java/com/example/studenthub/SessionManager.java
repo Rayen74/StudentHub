@@ -49,6 +49,13 @@ public class SessionManager {
         return pref.getBoolean(KEY_IS_LOGGED_IN, false);
     }
 
+    /**
+     * Checks whether the user has a valid authenticated session.
+     */
+    public boolean hasValidSession() {
+        return isLoggedIn() && getUserId() > 0;
+    }
+
     public int getUserId() {
         return pref.getInt(KEY_USER_ID, -1);
     }
@@ -92,13 +99,17 @@ public class SessionManager {
     }
 
     /**
-     * Checks if the session has expired due to 3 minutes of background inactivity.
-     * @return true if inactive for more than 3 minutes, false otherwise.
+     * Checks if the session has expired due to 3 minutes of background inactivity
+     * or missing last active timestamp.
+     * @return true if inactive or expired, false otherwise.
      */
     public boolean isSessionExpired() {
+        if (!isLoggedIn()) {
+            return true;
+        }
         long lastActive = pref.getLong(KEY_LAST_ACTIVE_TIME, 0);
         if (lastActive == 0) {
-            return false;
+            return true;
         }
         long elapsedTime = System.currentTimeMillis() - lastActive;
         return elapsedTime > INACTIVITY_TIMEOUT_MS;
