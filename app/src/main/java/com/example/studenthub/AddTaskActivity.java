@@ -207,6 +207,10 @@ public class AddTaskActivity extends BaseActivity {
             return;
         }
 
+        if (!sessionManager.hasValidSession()) {
+            return;
+        }
+
         btnSaveTask.setEnabled(false);
         btnSaveTask.setText(getString(R.string.loading));
 
@@ -216,7 +220,7 @@ public class AddTaskActivity extends BaseActivity {
 
         if (!isEditMode) {
             Task newTask = new Task(title, description, dueDate, priority, status, selectedSubjectId, userId);
-            long rowId = databaseHelper.insertTask(newTask);
+            long rowId = databaseHelper.insertTask(newTask, userId);
             if (rowId != -1) {
                 LottieFeedbackDialog.showSuccess(this,
                         getString(R.string.tasks_title),
