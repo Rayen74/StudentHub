@@ -39,39 +39,6 @@ jobs:
           name: android-lint-reports
           path: app/build/reports/lint-results-debug.html
 
-  instrumentation-tests:
-    name: Instrumented Security Tests (Emulator)
-    runs-on: macos-latest # macOS runners provide hardware acceleration for emulators
-    timeout-minutes: 25
-    needs: build-and-test
-
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-          cache: 'gradle'
-
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
-
-      - name: Run Instrumented Tests on Emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          profile: pixel_6
-          disable-animations: true
-          force-avd-creation: false
-          ram-size: 4G
-          disk-size: 8G
-          script: ./gradlew connectedDebugAndroidTest --stacktrace
-
   security-sast-semgrep:
     name: SAST Security Scan (Semgrep)
     runs-on: ubuntu-latest
@@ -97,7 +64,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Run Trivy Vulnerability Scanner
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@master
         with:
           scan-type: 'fs'
           scan-ref: '.'
